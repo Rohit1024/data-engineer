@@ -8,7 +8,7 @@ Learn how object identity, consistency, placement and retention affect a pipelin
 
 ## An object is a versioned value
 
-A bucket contains named objects. Each replacement creates a new generation. Record the bucket, object name and generation when defining an input batch; a URI alone can point to different bytes tomorrow. Cloud Storage provides strong consistency for object reads, writes, deletes and listing. IAM changes have different propagation behavior, and a cached public response can remain stale.
+A bucket is a container for objects. An object consists of bytes and metadata under a name. For example, in `gs://orders-lab/raw/batch-001.json`, the bucket is `orders-lab` and the object name is `raw/batch-001.json`. Each replacement creates a new generation. Record the bucket, object name and generation when defining an input batch; a URI alone can point to different bytes tomorrow. Cloud Storage provides strong consistency for object reads, writes, deletes and listing. IAM changes have different propagation behavior, and a cached public response can remain stale.
 
 The following is a conceptual request path. Google's public object API is the contract; a particular metadata database, erasure-code layout or internal shard threshold is not a configuration you control.
 
@@ -21,6 +21,8 @@ flowchart TD
 ```
 
 A flat-namespace bucket interprets `/` as part of an object name. Moving a prefix usually requires object copy/delete work. A bucket created with hierarchical namespace has actual folders and supports atomic folder rename. Neither layout gives you a transaction that atomically publishes arbitrary changes across many objects. For a batch, publish a completion manifest after its data objects are durable. See [consistency](https://docs.cloud.google.com/storage/docs/consistency) and [hierarchical namespace](https://docs.cloud.google.com/storage/docs/hns-overview).
+
+Imagine opening a manifest six months later. The object name tells you where to look, the generation identifies which write you need, and the checksum lets you test the bytes you recovered. If lifecycle rules have already removed that generation and its recoverable copies, the manifest still explains what ran, but replay needs another retained copy.
 
 ## Choose placement before optimizing file names
 

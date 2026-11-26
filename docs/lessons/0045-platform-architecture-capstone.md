@@ -75,6 +75,8 @@ Assign the deployer, launcher, service agent and runtime identities. Scope acces
 
 Monitor expected source progress, backlog, rejected data, processing lag, sink freshness and business reconciliation. Define who repairs quarantine and how its retention compares to the recovery horizon. For cross-region reporting recovery, identify the supported replication/DR mechanism, current lag, target capacity, IAM/network dependencies, writer fencing and consumer switching.
 
+Test two requirements against the same outage. The daily finance mart can still meet its 07:00 deadline after replay, while the provisional merchant metric has already missed its 60-second freshness target. Give each output its own acceptance evidence. For finance, compare keys and amounts at the agreed cutoff. For operations, measure age at first visibility and show how consumers recognize a later correction.
+
 ## Deliverables and assessment
 
 Produce a one-page architecture plus a calculation sheet, contract examples, IAM matrix, retry/recovery table and cost model. Record each assumption that requires measurement. Run the local Beam fixtures and the appropriate disposable warehouse lab before claiming implementation success.

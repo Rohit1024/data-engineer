@@ -155,6 +155,8 @@ FROM ${ref("rebuild_daily")}
 
 Built-in `uniqueKey` or `nonNull` assertions usually check a materialized result. They do not retroactively roll it back. Keep an existing published version until a replacement candidate passes the required checks.
 
+Inspect the limits of the supplied `assert_daily_complete` gate. For the fixture the daily counts are 2 and 1 and the amounts are 30 and 30. Imagine output amounts of 20 and 40 with the same counts. Both amounts remain nonnegative and the grand total still equals 60. To catch the shift, aggregate the fixed source by date and compare each day's count and amount with the published candidate.
+
 ## Procedure calls and hidden dependencies
 
 This is a separate fragment for a repository that already deploys the procedure from lesson 0048 through an action named `deploy_count_large_orders`.

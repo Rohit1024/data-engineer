@@ -103,7 +103,7 @@ output_table="my-gcp-project:analytics_mart.realtime_orders"
 
 ## Summary heuristics
 
-1. Package all production pipelines as Flex Templates to standardize CI/CD releases and lock runtime dependency versions in containers.
+1. Use a versioned Flex Template when operators need to launch a reviewed graph with different inputs. Record the launcher image digest and separately verify worker dependencies.
 2. Store custom Docker images in Artifact Registry in the same region as your Dataflow workers to minimize image pull times.
 3. Validate parameter types and regex rules in `metadata.json` to catch operator configuration errors before workers boot.
 
@@ -118,6 +118,8 @@ The Dockerfile above demonstrates packaging; `main.py` must actually parse `inpu
 For a reproducible release, pin dependency versions, launcher base image and custom SDK image digest. Use immutable template-spec names such as `templates/orders/REVISION.json`. Replacing one `latest` JSON or image tag can make a rollback run different code from the original job.
 
 Separate the build identity, job launcher, Dataflow service agent and worker service account. The build identity pushes artifacts; the launcher submits/acts as the worker; workers read source data, stage dependencies and write sinks. Private workers also need permitted network access to APIs, artifacts and staged packages.
+
+Locate a missing dependency by when the failure appears. If importing the pipeline module fails while the launcher constructs the graph, inspect the launcher image and entry point. If the graph submits and a transform fails during worker setup, inspect the worker environment and staged dependencies. Keep both logs with the template revision so the next build changes the right artifact.
 
 ## Release and rollback exercise
 

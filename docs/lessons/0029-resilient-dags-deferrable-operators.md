@@ -4,7 +4,7 @@ icon: lucide/shield-check
 
 # Resilient Airflow DAGs: intervals, retries and deferrable tasks
 
-Retry safety comes from stable inputs and deliberate external writes. A task retry can run its code again after the remote operation already committed.
+A publication step is idempotent when repeating it for the same input produces the same business result. Replacing one day's summary with the same rows can have this property. Appending those rows a second time changes the result. A task retry can run its code again after the remote operation already committed.
 
 ## Separate execution from waiting
 
@@ -64,6 +64,8 @@ For a scheduled daily DAG, read `data_interval_start` and `data_interval_end`. U
 Use the [complete deferrable BigQuery DAG](0039-managed-airflow-environments-dags.md#6-dag-2-wait-load-validate-and-publish-to-bigquery). It replaces a day-specific staging input, validates uniqueness and values, then transactionally replaces one reporting day. The resulting data is repeatable even when a retry submits a new query job. An unsafe append is still unsafe with exponential backoff.
 
 For stable job IDs, inspect the installed provider's `force_rerun` and reattachment behavior. Retrieving a running job differs from discovering an already completed job after a lost response. A task's failed state is not proof that its external write failed. See [BigQuery operators](https://airflow.apache.org/docs/apache-airflow-providers-google/stable/operators/cloud/bigquery.html).
+
+Trace a scheduled run for March 1 UTC whose publish task retries on March 3. Both attempts should read [March 1, March 2) from the same recorded input and replace the March 1 output. If the retry derives its date from the clock, the DAG can turn green on March 3 while March 1 still has a hole. Check the published partition as well as the task state.
 
 ## Bound concurrency and failure visibility
 

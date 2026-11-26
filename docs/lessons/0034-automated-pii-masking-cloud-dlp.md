@@ -66,6 +66,8 @@ Deterministic encryption can use a cryptographic data key wrapped by Cloud KMS. 
 
 The same plaintext produces comparable tokens only when key material, context and transformation settings agree. Key rotation changes join behavior unless you plan migration/re-tokenization or preserve versions. Re-identification requires a controlled authorized path. Pseudonymized data may still be personal data; evaluate linkage and rare-value exposure rather than claiming anonymity. See [tokenization and re-identification](https://docs.cloud.google.com/sensitive-data-protection/docs/inspect-sensitive-text-de-identify) and [transformation semantics](https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference).
 
+Take two different synthetic emails belonging to two customers. After constant replacement both become `[REDACTED]`. Grouping by that field now gives one group, and joining two tables on it can match unrelated customers. If the permitted analysis requires counting distinct customers, preserve a separately authorized identifier or design a token with the required equality scope.
+
 ## Put RPCs into a pipeline deliberately
 
 One API call per event can hit quotas and dominate latency. Batch within request size limits, bound concurrency, reuse clients and handle retryable errors separately from invalid payloads. Repeated de-identification can repeat charges, even when output is deterministic. Log counts, errors and transformation revision without logging raw sensitive fields. Choose regional processing/residency settings that match your requirements; `global` is merely the small lab's choice.

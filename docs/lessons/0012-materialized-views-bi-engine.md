@@ -36,7 +36,7 @@ CREATE MATERIALIZED VIEW `my_project.analytics_mart.mv_daily_merchant_sales`
 OPTIONS (
   enable_refresh = true,
   refresh_interval_minutes = 30,
-  max_staleness = INTERVAL "15" MINUTE
+  max_staleness = INTERVAL "1" HOUR
 ) AS
 SELECT
   merchant_id,
@@ -60,7 +60,7 @@ flowchart TD
     BIQuery --> BIEngine["BI Engine In-Memory Cache (RAM)"]
     BIEngine --> Match{"Data Cached in BI RAM?"}
     Match -- "Full Match" --> InMemEval["Vectorized in-memory execution"]
-    Match -- "Partial / Miss" --> DremelFallback["Fallback to Dremel On-Demand Slots"]
+    Match -- "Partial / Miss" --> DremelFallback["Remaining work uses BigQuery slots"]
 ```
 
 ### Sizing and provisioning BI Engine reservations
@@ -91,7 +91,7 @@ LIMIT 10;
 Possible `bi_engine_mode` statuses:
 - `FULL`: Query ran entirely inside BI Engine in-memory cache.
 - `PARTIAL`: Part of the query ran in RAM; remaining stages ran on Dremel slots.
-- `DISABLED`: Query contained unsupported functions (e.g. specific user-defined functions or unsupported joins).
+- `DISABLED`: BI Engine did not accelerate the query. Read the reason fields to distinguish unsupported SQL from resource or configuration limits.
 
 ---
 
@@ -109,7 +109,9 @@ The result cache reuses eligible query results. A materialized view stores a mai
 
 For 100 million order rows grouped into 10,000 merchant/day combinations, an eligible materialized view can avoid repeatedly processing the full aggregation. A new append can be combined with maintained data when supported. Updates, deletes, join shape or unsupported SQL can prevent incremental maintenance or smart tuning. Inspect the execution plan and materialized-view statistics rather than assuming the optimizer used the view.
 
-`max_staleness` is a deliberate freshness allowance when querying the view. It does not make an arbitrary base-table query stale, and a refresh interval is not a strict freshness SLA. The example's 30-minute refresh interval and 15-minute staleness allowance can require base-data work when a refresh is older than the allowance. Align those settings with the dashboard's actual freshness requirement.
+`max_staleness` is a deliberate freshness allowance when querying the view. It does not make an arbitrary base-table query stale, and a refresh interval is not a strict freshness SLA. With the example's 30-minute refresh interval, a direct view query can use a refresh from 40 minutes ago because it falls within the one-hour allowance. After 70 minutes it needs fresher data. Align those settings with the dashboard's actual freshness requirement.
+
+Suppose Monday's dashboard request takes eight seconds and an immediate repeat takes one. Check the repeated job's cache-hit flag first. A cache hit gives you no timing for re-executing the aggregation. For a fair test use the same snapshot and SQL, disable result caching, and inspect the job's materialized-view and BI Engine statistics separately.
 
 ## Exercise with expected evidence
 

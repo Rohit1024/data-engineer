@@ -61,6 +61,8 @@ npx -y @dataform/cli@3.0.0 compile .
 
 Expect a graph where `order_total` depends on `orders`. Execute it in a disposable BigQuery dataset through the managed Dataform workspace. Expect one total of 2500. Rename `orders` without updating the reference and confirm compilation catches the unresolved dependency. See [the CLI guide](https://docs.cloud.google.com/dataform/docs/use-dataform-cli).
 
+Trace one `ref()` from source to output. During compilation Dataform resolves the referenced action to a table name and records a graph edge. At execution BigQuery reads that table's rows. If you replace the reference with a literal table name, the SQL may still read the correct table today while Dataform loses the ordering information for tomorrow's rebuild.
+
 ## Isolate development deliberately
 
 Configure project, schema suffix and table prefixes through compilation overrides. A workspace does not automatically guarantee a separate target dataset. An explicit project/schema in a definition can also defeat a default override. Inspect all compiled write destinations before a developer or CI run.

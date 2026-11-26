@@ -33,6 +33,11 @@ The reader prunes files using partition and column statistics. A writer creates 
 
 "Open format" does not grant arbitrary engines permission to write simultaneously. Compatible catalogs, supported operations and coordinated commits remain necessary. BigLake delegation also does not prevent exfiltration if a user independently has direct bucket access. See [BigLake access delegation](https://docs.cloud.google.com/bigquery/docs/biglake-intro) and [managed Iceberg tables](https://docs.cloud.google.com/bigquery/docs/biglake-iceberg-tables-in-bigquery).
 
+Snapshot S1 references files A and B. A writer uploads C and crashes before the catalog accepts its new metadata. Predict the files visible to a table reader and to a reader listing the directory.
+
+??? note "Check the two reads"
+    A reader opening S1 sees A and B. A wildcard file reader could see C as well. Finding C in the bucket proves the upload succeeded. To decide whether the append committed, inspect the snapshot reference.
+
 ## Create an external Iceberg reference
 
 Prerequisites: an existing Iceberg table and metadata JSON, a compatible dataset/bucket location, a cloud resource connection, and bucket-reader access for the connection's service account. Replace every example identifier.
@@ -54,7 +59,7 @@ OPTIONS (
 );
 ```
 
-This statement registers metadata; it does not convert arbitrary Parquet into Iceberg. A reference to a specific metadata file can become stale when another engine commits a newer file. Use a supported catalog integration or deliberately update the reference. Confirm the current snapshot before using the table for a freshness SLO.
+This statement registers metadata; it does not convert arbitrary Parquet into Iceberg. A reference to a specific metadata file can become stale when another engine commits a newer file. Use a supported catalog integration or deliberately update the reference. Confirm the current snapshot before relying on a freshness service-level objective, such as making new orders visible within ten minutes.
 
 The current [external Iceberg guide](https://docs.cloud.google.com/bigquery/docs/iceberg-external-tables) supports historical queries over retained Iceberg snapshots using `FOR SYSTEM_TIME AS OF`. This depends on snapshots retained in Iceberg metadata, rather than BigQuery native-table time-travel retention. Snapshot expiration or deleting referenced files removes that recovery path.
 

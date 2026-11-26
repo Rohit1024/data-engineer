@@ -61,6 +61,8 @@ For the lab, predict the final shipping cost using distance and service level kn
 
 Real features need both event time and availability time. A corrected historical value can have an old event date while becoming known only later. A join that uses today's customer record for last month's decision leaks information unless the training contract permits it.
 
+Try an availability test for each feature. At dispatch the planned distance is 12 km. After delivery the route log records 18 km and the invoice supplies the final cost. The route log may predict cost better on historical rows, but it was unavailable when the dispatch prediction had to run. Use the dispatch-time value for both training and scoring, and reserve invoice cost as the label.
+
 ## Build a bounded synthetic dataset
 
 Run this in a disposable billing-enabled project. The dataset is `US`; submit the later jobs in that location. Replace `YOUR_PROJECT_ID`. The setup creates only the named `bqml_lab` table, but training and queries can incur charges.

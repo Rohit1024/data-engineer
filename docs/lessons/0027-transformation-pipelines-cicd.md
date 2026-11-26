@@ -79,6 +79,8 @@ This is an authentication fragment, not an entire runnable workflow. Provision t
 
 Create a compilation result for the exact reviewed revision through the managed UI or supported API. Check compilation errors and resolved destinations, then pass the actual returned resource name to the workflow invocation. Record invocation status and assertion outcomes. Do not invent a `latest` compilation ID or assume compilation executed the SQL. See [Dataform workflow creation](https://docs.cloud.google.com/dataform/docs/quickstart-create-workflow).
 
+Suppose you change only a tax-rate macro. A model can produce different compiled SQL even though its own file has no diff. Inspect the selected models and compiled query for one known macro consumer. Then use a fixture with a taxable and an exempt order. A green compile cannot tell you whether the changed rate reached the right rows.
+
 ## Exercise and completion criteria
 
 Introduce a duplicate order in a CI fixture and require a unique-key test to fail. Prove the production output remains unchanged. Then introduce a model with an explicit production schema and verify destination review or IAM blocks it. A successful release records commit, dependency versions, configuration, test evidence and output boundary.

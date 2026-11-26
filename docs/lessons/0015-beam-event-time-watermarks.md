@@ -48,6 +48,8 @@ def timestamp_order(raw):
 
 Apply this through `beam.Map` after a Pub/Sub source and route validation failures through an explicit error transform in a real pipeline. Check plausible timestamp ranges as well as types: seconds mistaken for milliseconds can place data decades away. When using Pub/Sub timestamp attributes, configure the source consistently; payload timestamp reassignment does not automatically make the source's watermark policy aware of arbitrary delayed payload timestamps.
 
+Put a second sale at exactly 12:05:00. With five-minute windows aligned to the hour it enters the window starting at 12:05. Even if the worker sees both sales together, the 12:03 sale stays in the previous window. Assign the window from the event timestamp first, then use the watermark to decide how to handle that window.
+
 ## Reproduce time progression locally
 
 Use [late_panes.py](../examples/beam/late_panes.py), introduced fully in [lesson 0016](0016-beam-windowing-triggers.md). `TestStream` adds timestamped events and explicitly advances watermarks. It tests event-time behavior without sleeping or assuming a live system advances on schedule.

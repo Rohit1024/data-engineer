@@ -4,7 +4,7 @@ icon: lucide/network
 
 # Managed Airflow architecture and environment boundaries
 
-Google's Managed Service for Apache Airflow was formerly Cloud Composer. Resource APIs and the CLI retain `composer`. Distinguish the managed generation from the Airflow version and Google provider version: those determine different compatibility and operational rules.
+An Airflow DAG is a directed acyclic graph. Its edges specify which tasks must finish before others can run, and its graph contains no cycles. A DAG run applies that definition to a particular execution. Google's Managed Service for Apache Airflow was formerly Cloud Composer. Resource APIs and the CLI retain `composer`. Distinguish the managed generation from the Airflow version and Google provider version: those determine different compatibility and operational rules.
 
 ## Trace one task through the components
 
@@ -52,6 +52,8 @@ A DAG author can execute Python with the environment's workload identity. Write 
 Private connectivity needs an actual route/DNS/firewall design to sources, Google APIs and dependency artifacts. "Private IP" alone does not prove that the Airflow web interface is restricted as intended or that packages can be installed. Check the generation-specific network and web-access configuration.
 
 Two schedulers can improve availability where supported, but arbitrary fixed scheduler/triggerer counts are not a universal guarantee. Measure parsing time, heartbeat health, task queue delay, worker saturation, deferred tasks and metadata-database pressure. Set pools and concurrency from downstream capacity. More workers cannot fix an invalid source path or missing table permission.
+
+Read task state as a sequence of handoffs. A DAG missing from the UI points you toward deployment or parsing. A visible task that stays queued points you toward executor or worker capacity. A running task with a BigQuery job ID gives you a third place to look, the job's own state and errors. Record the last handoff you can prove before resizing the environment.
 
 ## Worked capacity example
 

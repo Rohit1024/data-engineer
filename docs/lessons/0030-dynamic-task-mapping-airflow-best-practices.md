@@ -29,51 +29,13 @@ Using `.expand()` generates individual task instances dynamically at runtime, tr
 
 ## TaskFlow API and Dynamic Mapping implementation
 
+Use the [Airflow 2.11 mapped-file DAG](../examples/managed-airflow/mapped_file_checks.py) with the [two-file lab setup](0039-managed-airflow-environments-dags.md#7-dag-3-map-checks-over-a-runtime-file-list). Its graph is one line inside the DAG definition.
+
 ```python
-from datetime import datetime
-from airflow.decorators import dag, task
-from airflow.providers.google.cloud.hooks.gcs import GCSHook
-
-@dag(
-    dag_id="dynamic_gcs_partition_processor",
-    start_date=datetime(2026, 1, 1),
-    schedule_interval=None,
-    catchup=False,
-    tags=["taskflow", "dynamic-mapping"]
-)
-def dynamic_pipeline():
-
-    @task
-    def list_inbound_files(bucket_name: str, prefix: str) -> list[str]:
-        hook = GCSHook()
-        files = hook.list(bucket_name=bucket_name, prefix=prefix)
-        return [f for f in files if f.endswith(".parquet")]
-
-    @task(max_active_tis_per_dag=10) # Control concurrency limit across mapped tasks
-    def process_single_file(file_path: str) -> dict:
-        print(f"Processing inbound partition: {file_path}")
-        # Execute validation or lightweight transform
-        return {"file": file_path, "status": "VALIDATED", "record_count": 1500}
-
-    @task
-    def summarize_results(results: list[dict]) -> None:
-        total_records = sum(r["record_count"] for r in results)
-        print(f"Successfully processed {len(results)} files containing {total_records} records.")
-
-    # 1. Discover file list dynamically
-    files_to_process = list_inbound_files(
-        bucket_name="my-inbound-data-bucket",
-        prefix="daily_drop/2026-08-20/"
-    )
-
-    # 2. Fan-out dynamic workers over the discovered file array
-    processed_files = process_single_file.expand(file_path=files_to_process)
-
-    # 3. Fan-in reduction
-    summarize_results(processed_files)
-
-dynamic_pipeline()
+report(check_file.expand(object_name=discover()))
 ```
+
+At parse time Airflow registers the dependency. At run time `discover` returns the names of the NDJSON files. Each mapped `check_file` reads one file, validates its amounts and returns the observed row count. The reducer sums those counts. For two files with three rows each, expect two checks and a report of six rows. A negative amount fails that file's check before the report runs.
 
 ---
 
@@ -95,7 +57,7 @@ xcom_objectstorage_path = gs://google_cloud_default@my-composer-xcom-bucket/xcom
 xcom_objectstorage_threshold = 1048576
 ```
 
-Airflow automatically serializes outputs to GCS objects and passes URI pointers between tasks.
+With this backend, serialized values above the configured threshold go to object storage. The metadata database keeps the reference. Small values stay in the database.
 
 ---
 
@@ -113,13 +75,11 @@ Airflow automatically serializes outputs to GCS objects and passes URI pointers 
 
 `expand(a=[1, 2], b=[3, 4])` maps a Cartesian product, which can create four combinations. Use the supported zip mechanism when the intent is paired inputs. `.partial()` binds constant operator arguments while `.expand()` supplies mapped ones. An empty mapped input can skip tasks; define whether empty input is expected, an error or a reason to preserve previous output.
 
-The example's `record_count=1500` is a fabricated demonstration value, not validation evidence. For a real check, have each task inspect its small fixture or submit an external validation job and return observed counts. [Lesson 0039's mapped DAG](0039-managed-airflow-environments-dags.md#7-dag-3-map-checks-over-a-runtime-file-list) supplies actual parsing, failure behavior and expected totals.
-
 The object-storage backend above requires compatible `common-io`/Google filesystem dependencies and configured credentials; verify it against the managed image before changing environment configuration. It stores large serialized values outside the metadata database, but is not a reason to route bulk analytical data through XCom. Pass a URI/table identifier and a checksum/boundary instead. See the [official backend configuration](https://airflow.apache.org/docs/apache-airflow-providers-common-io/stable/xcom_backend.html).
 
 ## Exercise with expected results
 
-Map checks over two three-row fixtures and expect six observed rows. Add a third fixture and expect three mapped instances and nine rows. Then supply an empty list and inspect actual downstream state. Explain how `max_active_tis_per_dag=2` affects scheduling without changing total task count. Finally fail one mapped check and prove the final report cannot falsely publish success.
+Map checks over two three-row fixtures and expect six observed rows. Add a third fixture and expect three mapped instances and nine rows. Then empty the fixture prefix. Here discovery explicitly fails on empty input, so no checks run. Compare that with returning an empty list, which would let Airflow skip the mapped task. Explain how `max_active_tis_per_dag=2` affects scheduling without changing total task count. Finally fail one mapped check and prove the final report cannot falsely publish success.
 
 Source: [Airflow 2.11 dynamic mapping](https://airflow.apache.org/docs/apache-airflow/2.11.0/authoring-and-scheduling/dynamic-task-mapping.html).
 

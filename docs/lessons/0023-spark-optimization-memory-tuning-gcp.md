@@ -4,7 +4,7 @@ icon: lucide/sliders-horizontal
 
 # Spark optimization on GCP: Memory tuning, dynamic allocation, and partition sizing
 
-Tuning Apache Spark applications on Google Cloud Dataproc prevents driver/executor Out-Of-Memory (`OOM`) crashes, eliminates data skew bottlenecks, and cuts cluster compute costs.
+A Spark stage with one slow task needs a different fix from a stage with hundreds of tasks waiting for executors. Use the task timeline, input sizes and container logs to tell those cases apart.
 
 ---
 
@@ -23,11 +23,11 @@ flowchart TD
                 StorageMem["Storage Memory (Cached RDDs, DataFrames, Broadcasts)"]
             end
         end
-        Overhead["Memory Overhead (10% min 384 MB: PySpark C bindings, off-heap)"]
+        Overhead["Memory outside the JVM heap: Python workers and native allocations"]
     end
 ```
 
-If your PySpark job crashes with `Container killed by YARN for exceeding memory limits`, increase `spark.executor.memoryOverhead` to give Python worker processes adequate off-heap memory.
+A YARN container kill reports a limit on the whole process group. Inspect heap use, Python worker memory and the largest task input. Increase overhead when the non-heap allocation is the measured limit and the worker has room.
 
 ---
 
@@ -36,7 +36,7 @@ If your PySpark job crashes with `Container killed by YARN for exceeding memory 
 When configuring 8-core, 32 GB RAM worker VMs (`n2-standard-8`):
 - Leave 1 core and 4 GB RAM for the OS and YARN NodeManager.
 - Run 2 executors per node (3 vCPUs and 13 GB RAM per executor).
-- Recommended configuration:
+- Example executor settings for this budget:
   - `spark.executor.cores = 3`
   - `spark.executor.memory = 10g`
   - `spark.executor.memoryOverhead = 3g`
@@ -103,11 +103,17 @@ joined_df = skewed_df_salted.join(lookup_replicated, "salted_key")
 
 ---
 
+## Dynamic allocation and available tasks
+
+A Spark application can request more executors when runnable tasks remain queued and release idle executors later. Set bounds that fit the cluster and use a supported way of preserving shuffle data, such as shuffle tracking or an external shuffle service. Executor allocation happens within the application. Adding worker VMs is a separate cluster decision. [Spark dynamic resource allocation](https://spark.apache.org/docs/3.5.6/job-scheduling.html#dynamic-resource-allocation)
+
+Try this calculation before increasing the maximum. Twelve independent partitions with two task slots per executor can use at most six executors at once for that stage. Raising the cap from six to twelve cannot create more tasks. If eleven partitions finish and one hot partition remains, check task durations and input sizes. Adaptive Query Execution can change an eligible SQL plan using runtime statistics.
+
 ## Enabling Adaptive Query Execution (AQE)
 
 Enable AQE in Spark 3.x to automatically coalesce shuffle partitions and optimize skewed joins at runtime:
 
-```bash
+```properties
 spark.sql.adaptive.enabled=true
 spark.sql.adaptive.coalescePartitions.enabled=true
 spark.sql.adaptive.skewJoin.enabled=true
@@ -120,7 +126,7 @@ spark.sql.autoBroadcastJoinThreshold=67108864
 ## Summary heuristics
 
 1. Set `spark.sql.adaptive.enabled=true` by default on all Dataproc Spark workloads.
-2. If PySpark tasks crash with YARN container memory violations, increase `spark.executor.memoryOverhead` rather than just `spark.executor.memory`.
+2. Compare peak container usage with the executor budget before raising heap or overhead. A single oversized partition can exceed either budget again.
 3. Broadcast a lookup only after checking decoded size, driver/executor memory and join semantics. A 64 MiB serialized input is not a universal safe memory limit.
 
 ---

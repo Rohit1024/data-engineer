@@ -87,6 +87,8 @@ JSON is readable but needs explicit interpretation for decimals, timestamps, mis
 
 Pub/Sub schema validation supports its documented Avro/Protobuf contract. It does not validate an arbitrary business JSON Schema or check whether an order's version is newer than stored state. BigQuery load schemas and Beam/Spark schemas enforce their own conversion rules downstream. Test the entire chain, including nullability and numeric ranges.
 
+Test compatibility in both directions using the validator above. Pass `{**good, "coupon_code": "SAVE5"}` to the old reader. It accepts the event and omits the extra field from its result. Then imagine the new reader requires `coupon_code` on every event. Yesterday's retained `good` event now fails replay. An optional field with a documented missing-value meaning lets both readers handle the transition.
+
 ## Roll out an additive change
 
 Suppose version 1 adds optional `coupon_code`. Backward compatibility asks whether a new reader can handle old events. Forward compatibility asks whether an old reader can handle new events. "Optional" is not enough if an old decoder rejects unknown fields or a table subscription rejects extra payload fields.

@@ -80,6 +80,8 @@ Retrying a GET after a transient response is different from retrying a mutation 
 
 For a nightly pipeline with many dependent tables, historical reruns and Airflow providers, managed Airflow can be a better fit. For a short sequence of authenticated API operations triggered by an event, Workflows can avoid a standing Airflow environment. A hybrid can be appropriate if the ownership, identity and recovery boundary between them is explicit. Avoid making one orchestrator's successful request submission the other's successful data publication signal.
 
+Change one requirement in the nightly example. A partner can resend the signal for August 20 on August 22. Which date should the workflow process? Carry August 20 and the source manifest identity in the request. If the ledger already records that manifest as published, a second trigger can return that recorded result. An execution ID alone would give the resend a new identity.
+
 ## Recall and exercise
 
 1. Does a 24-hour recurring timer prove upstream data is ready?

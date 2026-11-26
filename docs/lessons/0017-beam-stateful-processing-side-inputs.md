@@ -76,6 +76,8 @@ Expect `o1 / 2700` cents under this fixture's rounding rule. Do not silently use
 
 Keep reference data small relative to worker memory and access behavior. A universal 500 MB cutoff ignores decoded size and concurrent state. For large joins, compare distributed keyed joins, precomputed enrichment, a supported enrichment transform or bounded/cache-aware external lookups.
 
+Suppose the EUR rate changes from 108 to 110 while yesterday's order waits for replay. Applying 110 to 2500 produces 2750 cents, fifty more than the original result. Decide whether the report promises a historical rate or a fresh valuation. For a historical report, record the applicable rate version or join by its effective interval.
+
 ## Schemas make element structure explicit
 
 `beam.Row(order_id="o1", amount_cents=2500)` is schema-aware, unlike an untyped positional tuple. Typed named tuples and schema-aware transforms can document fields and support portable operations. A schema does not prove business-key uniqueness, valid currency or deterministic source versions. Validate those separately.

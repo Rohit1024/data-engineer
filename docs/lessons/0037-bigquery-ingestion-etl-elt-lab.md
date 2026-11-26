@@ -46,6 +46,8 @@ flowchart TD
 
 A direct Storage Write API producer is another option. The gRPC default stream provides at-least-once writes; application-created streams with offsets can provide exactly-once writes within a stream. That guarantee does not eliminate duplicate business events published with different identities. See [Storage Write API](https://cloud.google.com/bigquery/docs/write-api-grpc) and [lesson 0011](0011-bigquery-storage-write-api.md). The streaming lab below uses the API through a managed Dataflow connector.
 
+For a first run, follow one order through sections 2, 3 and 9 before comparing the other ingestion methods. Load the batch file twice. At each stage write down what one row represents. Six raw observations reduce to three distinct events, then two current orders. Use those counts to distinguish a repeat delivery from a legitimate second version of an order. Follow section 12 for the resources you created.
+
 ## 2. Shared setup and sample data
 
 Use Cloud Shell, or install Google Cloud CLI with `gcloud` and `bq`, and Python 3 locally. Authenticate locally with `gcloud auth login`. Cloud Shell already has an authenticated session. Your operator needs permission to enable APIs, create the lab resources, submit BigQuery jobs and grant the IAM bindings shown below. Organization policies can restrict public IPs or service account usage.

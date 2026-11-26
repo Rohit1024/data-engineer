@@ -55,6 +55,8 @@ For a daily schedule, the run for the interval `2026-10-25 00:00 UTC` through `2
 !!! tip "Why the date belongs in the input path"
     A retry tomorrow should read the same day's input as the original task. Derive business paths from the data interval or an explicit validated run parameter, rather than calling `datetime.now()` inside the loader.
 
+Use the three DAGs as separate checks. In DAG 1, follow values through Python tasks until verification reports 6,700 cents. In DAG 2, follow a single business date into the warehouse and look up the BigQuery job behind the Airflow task. In DAG 3, predict the number of mapped instances from the discovered files. If a run fails, record which of those observations you could still make.
+
 ## 3. Create the environment and identities
 
 Use an authenticated Cloud Shell session or a local Google Cloud CLI. The creating user needs environment creation permission, permission to enable services and manage the lab resources, and permission to act as the environment service account. Keep the deployer identity separate from the identity executing DAGs.

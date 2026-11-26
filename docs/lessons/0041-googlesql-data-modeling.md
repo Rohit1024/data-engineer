@@ -91,6 +91,8 @@ GROUP BY order_id;
 
 Expect 2500. A cross join with an empty array removes that parent; use the appropriate left-unnest pattern when empty parents must survive. Unnesting two independent repeated fields together creates their Cartesian product unless paired/related explicitly.
 
+Consider an order with two items and a 500-cent delivery fee stored once on the parent. After `UNNEST`, both item rows carry that fee. A sum over those rows reports 1000 cents. Sum item measures at item grain, then join the item total back to one row per order before aggregating the delivery fee. `SUM(DISTINCT fee)` would undercount two different orders that happen to have the same fee.
+
 ## Order versions and window functions
 
 `ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY source_version DESC)` can choose current state only after the source guarantees or validates a unique payload per version. A tie without a deterministic authority can hide conflicts. `QUALIFY` filters after window calculation. Do not confuse analytical windows with Beam event-time windows: SQL ranks rows in a query result; Beam manages streaming assignment, triggers and retained state.

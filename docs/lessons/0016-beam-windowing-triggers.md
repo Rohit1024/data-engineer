@@ -27,6 +27,13 @@ flowchart TD
     F --> G["Window expiration and correction boundary"]
 ```
 
+For a sliding window of width ten minutes starting every five minutes, place a sale at 12:07. Draw every window containing it before counting its contributions.
+
+??? note "Check the window boundaries"
+    The sale belongs to both `[12:00, 12:10)` and `[12:05, 12:15)`. Even if the event arrives exactly once, summing those sliding-window totals counts it twice. Use disjoint windows or the underlying events for an additive daily total.
+
+Now add a second m1 sale at 12:12. Give the 12:07 sale a value of 10 and the 12:12 sale a value of 20. Predict the three window totals in start-time order. Run `mvn compile exec:java` with JDK 17 from `docs/examples/beam-java`. The `checkSlidingTotals` method asserts 10, 30 and 20 in the windows starting at 12:00, 12:05 and 12:10. Each assertion checks the merchant, value and window together. [Java fixture](../examples/beam-java/src/main/java/lessons/MerchantTotals.java)
+
 ## Accumulating versus discarding changes the sink contract
 
 With values 10 and 20, accumulating panes can emit 10 and then 30. A consumer must replace/select the latest result for that key/window, rather than add both as 40. Discarding panes can emit 10 and then 20; the consumer can sum the deltas if pane delivery itself is safely deduplicated. Neither mode makes an append-only dashboard table correct automatically.

@@ -159,6 +159,18 @@ FROM ML.CONFUSION_MATRIX(
 
 Use the [confusion matrix](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-confusion) and [ROC](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-roc) references for syntax and supported families. Evaluate thresholds on validation data using the cost of the two error types, then freeze the decision before final testing.
 
+Read a confusion matrix in business units. At one threshold, validation produces these counts.
+
+| | Actually expensive | Actually inexpensive |
+| --- | ---: | ---: |
+| Flagged | 8 | 2 |
+| Unflagged | 4 | 86 |
+
+Of the flagged deliveries, what fraction needed attention? Of the truly expensive deliveries, what fraction did the model catch?
+
+??? note "Choose the denominator"
+    Precision is 8/10, or 80%. Recall is 8/12, or about 67%. If missing an expensive delivery costs more than reviewing a false alert, compare lower thresholds on the same validation rows.
+
 ## Inspect transformations and explanations
 
 ```sql

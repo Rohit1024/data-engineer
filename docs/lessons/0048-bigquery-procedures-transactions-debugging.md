@@ -115,6 +115,8 @@ Expect `a / 75` and `b / 125`. Change the transfer to 150. The nonnegative asser
 
 BigQuery transactions use snapshot isolation and cannot nest. They do not make external data sources stable snapshots. Concurrent mutations can conflict; retries must rerun the transaction with the same business boundary and idempotent input rules. `CURRENT_TIMESTAMP`, `CURRENT_DATE`, and `CURRENT_TIME` refer to transaction start within a transaction. The [transaction guide](https://docs.cloud.google.com/bigquery/docs/transactions) defines the supported statement list and conflict behavior.
 
+Does the 200-unit total prove the transfer happened only once? Trace two successful calls against the *same* balances without recreating them. The balances would become 50 and 150, and both sum checks would pass. If callers retry after a lost response, give the transfer a stable business ID and check prior application inside the same transaction as the balance changes.
+
 ## Catch an error without hiding it
 
 | Mechanism | What it provides | Common mistake |

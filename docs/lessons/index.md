@@ -4,9 +4,18 @@ icon: lucide/graduation-cap
 
 # GCP data engineering curriculum
 
-The curriculum has 54 lessons across 13 modules aligned with the [workspace mission](../mission.md). The [lesson-by-lesson audit](../references/curriculum-audit.md) records the review of all 40 original lessons, corrections, and five added topics. Modules 11 and 12 add BigQuery SQL programming with Dataform and a separate BigQuery ML SQL sequence. Module 13 applies ingestion and recovery design to Medallia customer feedback. Use the [lab conventions](../references/lab-conventions.md) for prerequisites, runtime versions and execution scope.
+The curriculum has 54 lessons across 13 modules aligned with the [workspace mission](../mission.md). The [lesson-by-lesson audit](../references/curriculum-audit.md) maps the current modules to their learning outcomes and preserves the earlier findings. Modules 11 and 12 add BigQuery SQL programming with Dataform and a separate BigQuery ML SQL sequence. Module 13 applies ingestion and recovery design to Medallia customer feedback. Use the [lab conventions](../references/lab-conventions.md) for prerequisites, runtime versions and execution scope.
 
-Read in sequence for service foundations. If SQL grain, schema contracts or cloud identity are unfamiliar, read lessons 0041–0043 before the transformation and deployment modules. Checkboxes mean a lesson is authored; demonstrated understanding belongs in `learning-records/`.
+Read in sequence for service foundations. Before your first transformation or deployment lab, revisit [row grain](0041-googlesql-data-modeling.md), [schema contracts](0042-data-contracts-schema-evolution.md) or [cloud identity](0043-platform-iam-networking-infrastructure.md) if those concepts are unfamiliar. Checkboxes mean a lesson is authored; demonstrated understanding belongs in `learning-records/`.
+
+## Where to start
+
+| If you want to | Read in this order | Check yourself |
+| --- | --- | --- |
+| Follow an order from file to report | [Object identity](0001-cloud-storage-architecture-lifecycle.md) → [row grain and joins](0041-googlesql-data-modeling.md) → [ingestion lab, sections 2, 3 and 9](0037-bigquery-ingestion-etl-elt-lab.md) | Explain how six raw observations yield two current orders. |
+| Understand a late streaming result | [Delivery](0005-pubsub-architecture-flow-control.md) → [Beam graph](0014-apache-beam-fundamentals.md) → [event time](0015-beam-event-time-watermarks.md) → [triggers and panes](0016-beam-windowing-triggers.md) | Predict both pane totals in the local TestStream before running it. |
+| Repair a failed daily publication | [Source contract](0042-data-contracts-schema-evolution.md) → [warehouse publication](0038-bigquery-etl-architecture-load-transform-export.md) → [repair lab](0040-bigquery-failed-job-recovery-backfill.md) | Prove key, amount and multiplicity match the source for the affected day. |
+| Train and score in SQL | [Fact grain](0041-googlesql-data-modeling.md) → [training](0050-bigquery-ml-foundations-training.md) → [evaluation](0051-bigquery-ml-evaluation-prediction.md) → [Dataform scripting](0049-bigquery-scripting-dataform.md) → [gated scoring](0053-bigquery-ml-dataform-pipelines.md) | Explain why an empty evaluation result must block scoring. |
 
 ---
 
@@ -133,4 +142,4 @@ The lesson includes a [bounded Python extractor](../examples/medallia-function/m
 
 | Previous | Lesson catalog | Next |
 | --- | :---: | ---: |
-| [Workspace home](../index.md) | [All lessons](index.md) | [0001: Cloud Storage](0001-cloud-storage-architecture-lifecycle.md) |
+| [Workspace home](../index.md) | [All lessons](#gcp-data-engineering-curriculum) | [0001: Cloud Storage](0001-cloud-storage-architecture-lifecycle.md) |

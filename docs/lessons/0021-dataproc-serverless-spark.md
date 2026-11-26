@@ -46,6 +46,8 @@ Resource properties have supported CPU/memory ratios and runtime-specific limits
 
 For 1 TiB of shuffle data and a starting target of 128 MiB per partition, estimate roughly 8,192 partitions. This is a starting measurement hypothesis, not a required Spark setting: skew, compression, AQE and task duration change the right count. Watch spill, executor memory, task distribution and total cost. See [Spark properties](https://docs.cloud.google.com/managed-spark/docs/concepts/spark-properties-serverless).
 
+For ten batches, distinguish ten submitted applications from ten executors in one application. Each batch starts its own driver and has its own completion status. Raising the executor cap may help parallel tasks in a batch. It cannot make a missing driver dependency import successfully. Check whether the driver reached a Spark action before investigating task parallelism.
+
 ## Package dependencies using the supported contract
 
 A custom container supplies compatible user libraries. The service supplies runtime components according to its documented contract. Do not invent a `gcr.io/dataproc-serverless/spark:latest` base image or bundle incompatible Spark/Java versions into an image. Follow the [custom-container guide](https://docs.cloud.google.com/managed-spark/docs/guides/custom-containers), including required utilities, user identity, Python environment and runtime compatibility. Pin image digests and dependencies after validating them.

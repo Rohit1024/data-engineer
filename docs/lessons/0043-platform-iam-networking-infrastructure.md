@@ -36,6 +36,8 @@ A Spark job can read `gs://raw/orders/` but cannot write `mart.daily_sales`. Fir
 
 For BigQuery, check job creation on the billing project, source read, destination write and relevant column/row policies. For CMEK, check the documented service encryption identity, key location and required key permissions. A KMS grant on the human account may not authorize the service. Inspect organization-level deny policies and conditions if an allow binding seems correct.
 
+Follow one job across two projects. A worker starts a query billed to project A and reads a dataset in project B. Job creation belongs in A. Table read access belongs on the needed data in B. If the job exists and its error names the source table, inspecting only A's project grants misses the failed check. Use the job's effective principal to trace both permissions.
+
 ## A small Terraform example with visible scope
 
 This example provisions an account, a regional dataset, an existing-bucket read grant and scoped warehouse permissions. It is intentionally not a complete Dataflow/Spark network deployment. Use an existing sandbox project and bucket; the operator needs permissions to manage these resources.

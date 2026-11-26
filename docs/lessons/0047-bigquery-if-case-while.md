@@ -251,6 +251,17 @@ Expect November 1 with 100 cents and November 3 with 500 cents. The cursor finis
 
 For a production backfill that must commit each date independently, use an idempotent partition replacement or merge and record progress after success. An `INSERT` per date can duplicate work on replay. Do not hide a partial backfill behind a caught error.
 
+Trace the skipped iteration. Fill in `v_current` and the next cursor value before revealing each day's outcome. What happens if the advance moves below `CONTINUE`?
+
+??? note "Three iterations"
+    | Iteration | Current day | Cursor after advance | Insert |
+    | --- | --- | --- | --- |
+    | 1 | November 1 | November 2 | 100 cents |
+    | 2 | November 2 | November 3 | Skipped |
+    | 3 | November 3 | November 4 | 500 cents |
+
+    With the advance below the skip, the loop keeps revisiting November 2 until its iteration guard fails.
+
 ## Labels and other loop forms
 
 | Construct | When it fits | Important behavior |

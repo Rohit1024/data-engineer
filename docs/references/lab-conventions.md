@@ -12,8 +12,8 @@ The curriculum teaches the production-platform mission in [mission.md](../missio
 | --- | --- | --- |
 | Standalone Python | Stated Python version and dependencies | Local fixture behavior |
 | Python Beam fixtures | Python 3.11 and Beam 2.69.0 in the pinned example environment | Transform and TestStream assertions on DirectRunner |
-| Java Beam fixture | JDK 17, Maven and the supplied POM | Java graph and expected aggregate assertions |
-| PySpark | Compatible Spark/Python/JVM versions or selected managed runtime | Bounded distributed transformation behavior |
+| Java Beam fixture | JDK 17, Maven and the supplied POM | Batch aggregate and per-window total assertions |
+| PySpark | Compatible Spark/Python/JVM versions or selected managed runtime | Bounded Silver transformation in lesson 0004 and local Spark SQL aggregation in lesson 0022 |
 | GoogleSQL | BigQuery editor or `bq query --use_legacy_sql=false` | Service execution against the selected fixtures |
 | Airflow DAG | Matching Airflow 2.11 image and Google provider for the provided labs | Parsing plus separate runtime integration checks |
 | Dataform/dbt | Matching pinned compiler/adapter and a sandbox target | Compilation plus separately executed data assertions |

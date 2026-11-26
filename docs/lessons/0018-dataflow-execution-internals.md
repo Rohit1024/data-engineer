@@ -87,9 +87,9 @@ python batch_pipeline.py --runner=DataflowRunner \
 
 | Metric name | Healthy state | Troubleshooting trigger |
 | :--- | :--- | :--- |
-| **System latency** | Meets the pipeline freshness objective | Rising latency indicates worker CPU saturation or downstream sink throttling |
-| **Watermark age** | Consistent with source timestamps and window policy | Growing watermark lag means unclosed windows or stuck DoFn loops |
-| **Throughput (elements/sec)** | Steady or matching source rate | Sudden drops point to backpressure from slow external API calls |
+| **System latency** | Meets the pipeline freshness objective | Check the oldest pending work and where it waits. Compare worker utilization with sink throughput. |
+| **Watermark age** | Consistent with source timestamps and window policy | Inspect source timestamps and the first stage where the watermark stops advancing. |
+| **Throughput (elements/sec)** | Steady or matching source rate | Compare source and sink rates. A drop can start at either end. |
 | **CPU utilization** | Interpret with backlog, parallelism and I/O | Low CPU can mean I/O or limited parallelism; high CPU alone does not guarantee autoscaling |
 
 ---
@@ -111,6 +111,8 @@ For diagnosis, consider a pipeline receiving 20,000 events/s but writing 15,000 
 Fusion eliminates unnecessary materialization but can constrain parallelism after a fan-out. `Reshuffle` can create a redistribution boundary; it adds serialization/shuffle overhead and does not split state for one hot key. Inspect the physical stages before inserting it.
 
 Drain and cancel also differ. Drain processes buffered work under the runner's drain semantics and can advance/close windows; cancel stops work without that completion behavior. Test state compatibility before a streaming job update and retain source replay coverage before replacement.
+
+How fast must the sink run to clear the example's one-hour backlog in the next hour? It must handle the ongoing 20,000 events/s plus 5,000 events/s of replay. A measured sink rate of 20,000/s would stop the queue from growing while leaving all 18 million waiting. Use this calculation to set a recovery target before changing the worker count.
 
 ## Exercise with expected evidence
 

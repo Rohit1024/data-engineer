@@ -14,7 +14,7 @@ This workspace covers ingestion, storage, stream and batch processing, transform
 
 - [The mission](mission.md): The guiding compass and outcomes for this workspace.
 - [Curriculum and lessons](lessons/index.md): All 54 lessons across 13 modules, including BigQuery procedural SQL, Dataform, BigQuery ML, and Medallia ingestion.
-- [Curriculum audit](references/curriculum-audit.md): Coverage findings and corrections for every original lesson.
+- [Curriculum audit](references/curriculum-audit.md): Learning outcomes and exercises for all 13 modules, with earlier lesson findings.
 - [Cheatsheets](cheatsheet/index.md): Fast lookups, query snippets, and gcloud/bq CLI references.
 - [Debugging guides](debugging/index.md): Practical diagnostic workflows and failure mode resolution.
 - [Interview questions](interview/index.md): Senior technical and system design question bank.

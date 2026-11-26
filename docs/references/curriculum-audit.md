@@ -4,9 +4,43 @@ icon: lucide/clipboard-check
 
 # Curriculum coverage audit
 
-Reviewed on 2026-10-28 against the [mission](../mission.md), all 40 existing lessons and their linked implementation examples. The curriculum had broad Google Cloud service coverage, but many early lessons were short overviews, several examples were incorrect or incomplete, and important modeling/platform foundations were absent. The revised curriculum has 45 lessons.
+## November 2026 review of 54 lessons
 
-This is an educational and documentation review. It does not establish that every cloud example has been deployed or that the learner has demonstrated mastery. The [lab conventions](lab-conventions.md) distinguish local fixtures, cloud labs and configuration fragments.
+On November 26 the review covered all numbered lessons in the [catalog](../lessons/index.md) against the [mission outcomes](../mission.md). Each row below names the concept a learner should be able to apply and the exercise or example that makes a wrong answer visible.
+
+| Lessons | Concept to demonstrate | Evidence in the lessons |
+| --- | --- | --- |
+| [0001](../lessons/0001-cloud-storage-architecture-lifecycle.md)–[0004](../lessons/0004-data-lake-medallion-gcs.md) | Identify a recoverable object or table version and define one row at each lake layer. | A failed Iceberg commit leaves C outside snapshot S1. The Silver fixture accounts for an exact duplicate, a negative amount and a missing amount. |
+| [0005](../lessons/0005-pubsub-architecture-flow-control.md)–[0008](../lessons/0008-bigquery-data-transfer-service-gcs-notifications.md) | Separate transport acknowledgement, source ordering and batch completeness. | Reconcile A/B/C at cutover, retain the newest delete on replay and check four expected shards against three loaded ones. |
+| [0009](../lessons/0009-bigquery-internal-architecture.md)–[0013](../lessons/0013-bigquery-slot-management-editions.md) | Separate result correctness from scan reduction, acceleration and capacity. | Distinct order count hides doubled revenue. The layout comparison holds the query fixed, and the capacity example derives the monthly break-even volume. |
+| [0014](../lessons/0014-apache-beam-fundamentals.md)–[0019](../lessons/0019-dataflow-flex-templates-cloud-build.md) | Predict distributed combines, window membership, state scope and runner recovery. | Check the three Java sliding-window sums, the Python on-time and late panes, and a replayed currency conversion. Calculate the sink rate needed to drain a measured backlog. |
+| [0020](../lessons/0020-dataproc-architecture-ephemeral-clusters.md)–[0023](../lessons/0023-spark-optimization-memory-tuning-gcp.md) | Locate distributed work in the driver, executors and storage engine. | Run the local Spark SQL aggregate, distinguish staging overwrite from append, and bound useful executor count by runnable tasks. |
+| [0024](../lessons/0024-dataform-foundations-workflow-settings.md)–[0027](../lessons/0027-transformation-pipelines-cicd.md) | Trace a reference through compilation, execution, tests and release. | Run a source assertion before ranking conflicting versions. Explain which tier changes a periodic snapshot can reconstruct. |
+| [0028](../lessons/0028-cloud-composer-architecture-gke.md)–[0031](../lessons/0031-cloud-workflows-vs-composer.md) | Identify the handoff where an orchestrated job failed and choose a repeatable recovery interval. | Trace a late task retry and inspect mapped per-file checks that return measured counts. |
+| [0032](../lessons/0032-dataplex-architecture-data-quality.md)–[0036](../lessons/0036-bigquery-finops-slot-reservations.md) | Test quality, effective access, freshness and cost at the right scope. | Trace the same row through regional and column policies. Compute completeness from a producer manifest and cost from the billing units. |
+| [0037](../lessons/0037-bigquery-ingestion-etl-elt-lab.md)–[0040](../lessons/0040-bigquery-failed-job-recovery-backfill.md) | Ingest, publish, orchestrate and repair one bounded warehouse result. | Follow one batch to two current orders, reconcile a per-customer export, and diagnose six incorrect rows despite a matching source count. |
+| [0041](../lessons/0041-googlesql-data-modeling.md)–[0045](../lessons/0045-platform-architecture-capstone.md) | Design a model, event contract, identity boundary and recovery objective for one workload. | Predict fee fan-out after UNNEST, test reader compatibility in both directions, and time detection through consumer cutover. |
+| [0046](../lessons/0046-bigquery-sql-statement-families.md)–[0049](../lessons/0049-bigquery-scripting-dataform.md) | Choose SQL statements, trace control flow, and locate transaction and Dataform publication boundaries. | Follow a delete through a second merge, trace a skipped date, retry a transfer and find a shifted daily total that a count assertion misses. |
+| [0050](../lessons/0050-bigquery-ml-foundations-training.md)–[0053](../lessons/0053-bigquery-ml-dataform-pipelines.md) | Prepare features available at scoring time, evaluate the candidate and gate publication. | Calculate precision and recall, align 90 store/date forecast pairs, and explain why a candidate with no metrics must fail. |
+| [0054](../lessons/0054-medallia-cloud-functions-ingestion.md) | Extract a complete SaaS window and reconcile raw responses with the published metric. | Trace valid, passive and quarantined scores through the NPS denominator and recompute the result after a correction. |
+
+The [lab conventions](lab-conventions.md) identify which exercises run locally and which require managed services or a vendor sandbox. Demonstrating the production outcomes requires running the relevant lab and recording the inputs, observed result and failure behavior.
+
+### Checks run on November 26
+
+| Check | Observed result |
+| --- | --- |
+| Site and navigation | Strict Zensical build passed. Checked rendered local links and anchors on every numbered lesson, the catalog and this audit. All 54 catalog entries have adjacent navigation and a diagram. |
+| Storage and Spark | PySpark 3.5.6 on Python 3.11 and JDK 17 passed the Silver accepted/quarantine assertions and the two-merchant Spark SQL aggregation. |
+| Beam | The three Python DirectRunner fixtures passed. Java ran the batch aggregate and all three sliding-window assertions on JDK 17. |
+| Dataform | Compiled the lesson 0025 snippets with CLI 3.0.0 and verified the conflict assertion is a dependency of the incremental model. The scripting and ML projects each compiled six actions with CLI 3.1.3. |
+| Other local exercises | Ran the key-distribution, migration, contract and capacity Python examples. All eight offline Medallia tests passed. |
+
+Cloud jobs, managed Airflow and a live Medallia tenant remain integration exercises. SQLX compilation checks graph structure. Warehouse data, permissions and query results require execution in the learner's sandbox.
+
+## October 2026 review of the original curriculum
+
+The October 28 review covered the original 40 lessons and added five lessons on modeling and platform design. The findings and validation results below describe that 45-lesson revision.
 
 ## Review criteria
 
@@ -92,7 +126,7 @@ The entries describe concrete findings and resulting changes. A lesson's size al
 | IAM, security and governance | 0032–0035, contract handling 0042 and platform foundations 0043 |
 | Diagnose and operate production | 0013, 0018, 0023, 0035–0036, recovery 0040/0044 and capstone 0045 |
 
-## Verification and remaining scope
+## October validation and remaining scope
 
 Cloud execution remains learner work in the disposable labs; service IAM, networking, region availability, quotas and current managed images must be validated there. A local parser/build cannot prove them.
 

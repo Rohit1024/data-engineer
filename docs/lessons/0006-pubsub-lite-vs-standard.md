@@ -38,6 +38,8 @@ Suppose one producer emits versions 1 through 10,000 for an entity. At the cutov
 
 Record an agreed boundary, compare event identities and payloads, and advance the consumer only after it can account for all required versions. Dual publishing is not atomic across two services. If the first publish succeeds and the second fails, a producer needs a retry/outbox strategy rather than assuming both logs contain the same records. Use version-aware current-state writes and retain delete tombstones to tolerate overlap.
 
+First try the cutover check by hand. The old log contains IDs A, B, C and the new one contains A, C, C. Both counts are three. Comparing distinct IDs exposes missing B, and counting copies per ID exposes the repeated C. If both logs contain C once but disagree on its amount, only a payload comparison catches the change.
+
 ## Local reconciliation example
 
 ```python

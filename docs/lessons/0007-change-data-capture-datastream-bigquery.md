@@ -4,7 +4,7 @@ icon: lucide/refresh-cw
 
 # Change data capture with Datastream and BigQuery
 
-CDC reads committed database changes from a source log. It reduces repeated extraction scans, but still needs a snapshot boundary, keys, ordering, retention and recovery.
+Change data capture (CDC) reads committed inserts, updates and deletes from a source log. A backfill supplies rows that already existed when capture began. It reduces repeated extraction scans, but still needs a snapshot boundary, keys, ordering, retention and recovery.
 
 ## Bootstrap and ongoing replication overlap
 
@@ -49,6 +49,8 @@ SELECT order_id, cents FROM latest WHERE op != 'DELETE';
 ```
 
 Expect only `102 / 4200`. If you filter deletes before ranking, order 101 reappears at version 2. Keep the highest applied version or tombstone so a later replay of version 1 cannot recreate it. Validate that the source does not supply conflicting images for the same key/version before ranking; otherwise a tied winner is arbitrary.
+
+Cover the query result and trace one key. A snapshot copy contains order 101 at version 1. The log delivers a delete at version 3, then an update at version 2. After both arrive, the visible row count for 101 should be zero. The newest evidence you must preserve for that key is version 3. A consumer that stores only visible rows loses the evidence it needs on replay.
 
 ## Run the actual CDC path
 

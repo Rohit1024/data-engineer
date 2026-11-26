@@ -319,6 +319,11 @@ For this NPS exercise, unanswered or invalid scores are ineligible and go to qua
 
 The example groups by the selected source timestamp's UTC date. A business dashboard may instead use response date, a local time zone, a program filter, or a specific survey population. Add that separately verified timestamp and population contract before comparing your aggregate to a Medallia dashboard. These SQL table replacements are separate jobs within a script; the example does not provide atomic publication across every output table.
 
+Work one reporting day by hand. Four records from the selected tenant and attempt have valid identities and timestamps and scores of 10, 8, 6 and 11. Predict the raw count, quarantine count, eligible denominator and NPS. Then correct the 6 to a 9 and recalculate.
+
+??? note "Reconcile the responses"
+    Four raw rows yield one quarantined row and three eligible responses. The 8 is passive and stays in the denominator. One promoter and one detractor give NPS 0. After correction, two promoters and zero detractors give 100 × 2/3, or 66.67.
+
 ## 8. Design recurring extraction before adding a schedule
 
 Medallia's extraction guide describes delayed visibility in its reporting engine. Its [reference extractor](https://github.com/medallia/query-api-data-extract) tracks both survey ID and initial finish time. Its epoch-time example requires a configured calculated field; do not assume that field exists in your tenant.

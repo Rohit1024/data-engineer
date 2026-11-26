@@ -17,7 +17,7 @@ flowchart TD
     E --> F["Runner executes and retries bundles"]
 ```
 
-A `PCollection` is an immutable distributed collection, not an iterable Python list on the driver. A `PTransform` constructs processing steps. `Map` emits one output per input, `FlatMap` can emit many, `Filter` selects records and `ParDo` supports custom `DoFn` behavior and tagged outputs. `Flatten` combines compatible collections; it is different from flattening one element's nested fields.
+A bounded input has an end, such as the last row in a fixed file. A live subscription can keep producing new elements indefinitely. Both become a `PCollection`, an immutable collection whose elements the runner can distribute across workers. A `PTransform` constructs processing steps. `Map` emits one output per input, `FlatMap` can emit many, `Filter` selects records and `ParDo` supports custom `DoFn` behavior and tagged outputs. `Flatten` combines compatible collections; it is different from flattening one element's nested fields.
 
 `GroupByKey` gathers values for a key. `CombinePerKey` can aggregate partial results before a shuffle, reducing transferred data when the operation supports correct merging. A custom combiner must remain correct under different input orders, bundle sizes and merge trees. Floating-point sums need an explicit precision tolerance; use integer minor units for the currency fixture.
 
@@ -46,9 +46,11 @@ with beam.Pipeline() as pipeline:
 
 Successful completion proves these expected totals. It does not prove a cloud connector's IAM, throughput or exactly-once behavior. Change the expected m1 value and verify the assertion fails before restoring it. Assertions compare unordered distributed results rather than relying on incidental output order.
 
+Work the combine by hand as if two workers read different bundles. One gets m1's 2500 and m2's 1000, the other gets m1's 4200. The runner can add the two partial m1 sums in either order. For a mean, combining local averages would give a small bundle the same weight as a large one. Carry a sum and count per key, then divide after merging them.
+
 ## The equivalent Java graph
 
-[Download the Java project](../examples/beam-java/pom.xml) and [MerchantTotals.java](../examples/beam-java/src/main/java/lessons/MerchantTotals.java). Run `mvn compile exec:java` from `docs/examples/beam-java` with a compatible JDK and Maven. It creates keyed orders, applies `Sum.longsPerKey()` and checks the same result with `PAssert`. The model is the same even though Java uses explicit coders/types and different transform classes.
+[Download the Java project](../examples/beam-java/pom.xml) and [MerchantTotals.java](../examples/beam-java/src/main/java/lessons/MerchantTotals.java). Run `mvn compile exec:java` from `docs/examples/beam-java` with a compatible JDK and Maven. It creates keyed orders, applies `Sum.longsPerKey()` and checks the same result with `PAssert`. The second branch exercises the [sliding windows in lesson 0016](0016-beam-windowing-triggers.md). The model is the same even though Java uses explicit coders/types and different transform classes.
 
 ## Retries constrain user code
 

@@ -8,7 +8,7 @@ Live documentation portal: [https://rohit1024.github.io/data-engineer](https://r
 
 ## Overview
 
-This repository contains 54 lessons across 13 curriculum modules, 9 cheatsheets, and diagnostic playbooks for data platform engineering on Google Cloud. The [curriculum audit](docs/references/curriculum-audit.md) records the review of all 40 original lessons and five added foundations. Modules 11 and 12 add BigQuery procedural SQL with Dataform and BigQuery ML SQL. Module 13 covers Medallia feedback ingestion with Cloud Run functions. Use the [lab conventions](docs/references/lab-conventions.md) for prerequisites and runtime scope.
+This repository contains 54 lessons across 13 curriculum modules, 9 cheatsheets, and diagnostic playbooks for data platform engineering on Google Cloud. The [curriculum audit](docs/references/curriculum-audit.md) maps all 54 lessons to concepts and exercises and retains the original review findings. Modules 11 and 12 add BigQuery procedural SQL with Dataform and BigQuery ML SQL. Module 13 covers Medallia feedback ingestion with Cloud Run functions. Use the [lab conventions](docs/references/lab-conventions.md) for prerequisites and runtime scope.
 
 The material is structured bottom-up from internal mechanics (Dremel, Capacitor, Colossus, Dataflow Streaming Engine, Beam Runner) to distributed implementations and production operations.
 

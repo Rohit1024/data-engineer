@@ -4,7 +4,7 @@ icon: lucide/radio
 
 # Pub/Sub architecture, subscriptions and flow control
 
-Pub/Sub decouples publishers from subscribers. Understand the acknowledgement boundary before choosing throughput settings.
+A publisher sends a message to a named topic. A subscription tracks which messages a consumer may still need to process. An acknowledgement tells Pub/Sub that the consumer has handled one delivery. Decide what must be durable before sending that acknowledgement.
 
 ## Topics fan out; subscribers on one subscription share work
 
@@ -63,6 +63,8 @@ finally:
 ```
 
 The flow-control byte limit bounds subscriber buffering, not total process memory. Decoded objects, concurrent callbacks and sink buffers require additional memory. High-level clients extend leases while processing, but lease limits and outages can still cause redelivery. Printing demonstrates delivery only; it is not durable processing. See [subscriber flow control](https://docs.cloud.google.com/pubsub/docs/subscribe-best-practices).
+
+Trace two messages through a slow sink. Worker A holds message 1 while its acknowledgement deadline expires. Worker B may now receive message 1 even though A is still working. A flow-control limit can protect worker memory, but both workers still need a sink operation safe to repeat. Use a conditional insert on a stable event key, or commit the processed key and the business update in one transaction.
 
 ## Configure poison-message recovery
 

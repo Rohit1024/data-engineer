@@ -22,7 +22,7 @@ flowchart TD
         P2["Primary Worker 2 (DataNode + NodeManager)"]
     end
 
-    subgraph SecondaryWorkers["Secondary Workers (Spot / Preemptible Task Nodes)"]
+    subgraph SecondaryWorkers["Secondary Workers (Spot in this example)"]
         S1["Secondary Worker 1 (NodeManager Only - Compute Only)"]
         S2["Secondary Worker 2 (NodeManager Only - Compute Only)"]
         S3["Secondary Worker 3 (NodeManager Only - Compute Only)"]
@@ -34,7 +34,7 @@ flowchart TD
 
 1. **Master node**: Runs YARN ResourceManager, HDFS NameNode, and coordinates job execution. In High Availability (HA) mode, Dataproc provisions three master nodes with ZooKeeper quorum.
 2. **Primary workers**: Run YARN NodeManagers and HDFS DataNodes. They store persistent intermediate data and cannot be preemptible.
-3. **Secondary workers (Task nodes)**: Run compute-only NodeManagers without HDFS DataNodes. If a Spot/Preemptible secondary node is terminated by GCP, no HDFS blocks are lost; YARN simply reschedules tasks on remaining nodes.
+3. **Secondary workers (Task nodes)**: Run compute-only NodeManagers without HDFS DataNodes. Secondary workers can use Spot or standard capacity. Losing a Spot node can require rerunning tasks and rebuilding local shuffle outputs. Its removal leaves HDFS data blocks on primary workers. [Secondary workers](https://docs.cloud.google.com/dataproc/docs/concepts/compute/secondary-vms)
 
 ---
 
@@ -42,10 +42,10 @@ flowchart TD
 
 ``` mermaid
 flowchart TD
-    subgraph EphemeralPattern["Ephemeral Cluster Pattern (Recommended)"]
+    subgraph EphemeralPattern["Job-scoped cluster"]
         Airflow["Airflow / Composer"] -->|"1. Create job-scoped cluster"| NewCluster["Ephemeral Dataproc Cluster"]
         NewCluster -->|"2. Run PySpark Job"| RunJob["Execute Spark Transformation"]
-        RunJob -->|"3. Auto-Delete on Finish"| Destroy["Cluster Deleted (Zero Idle Cost)"]
+        RunJob -->|"3. Delete cluster after publication"| Destroy["Cluster Deleted (Zero Idle Cost)"]
     end
 ```
 
@@ -88,7 +88,7 @@ gcloud dataproc jobs submit pyspark gs://my-bucket/jobs/transform_orders.py \
 ## Summary heuristics
 
 1. Size secondary Spot capacity from interruption tolerance, shuffle behavior and the job deadline. Keep enough stable capacity to recover tasks.
-2. Always set `--max-idle=15m` or the supported `--max-age` lifetime option so failed pipeline runs don't leave forgotten clusters billing continuously.
+2. The example's `--max-idle=30m` starts deletion after an idle period. For immediate teardown, the orchestrator must request deletion. Choose an idle limit that allows for the interval between dependent jobs. [Scheduled deletion](https://docs.cloud.google.com/dataproc/docs/concepts/configuring-clusters/scheduled-deletion)
 3. Decouple storage from compute by reading from and writing to Cloud Storage (`gs://`) rather than local HDFS.
 
 ---
@@ -102,6 +102,8 @@ In YARN cluster mode the driver runs in an application container allocated by YA
 Secondary workers can lose local compute and shuffle work when interrupted even though they do not hold HDFS data. Failed tasks must recompute or fetch replacement outputs. For a tight deadline, a high Spot fraction can cost more in repeated work and missed completion than it saves in VM rate. HDFS intermediates also disappear when an ephemeral cluster is deleted; persist required outputs in Cloud Storage or BigQuery.
 
 If startup and dependency installation take five minutes for a two-minute job, repeatedly creating clusters can dominate runtime. Compare serverless batches, grouped jobs on one cluster, or a deliberately managed shared cluster. Ephemeral clusters reduce idle capacity but are not universally optimal.
+
+Sketch what survives deletion of the cluster. A completed file in Cloud Storage can feed tomorrow's job. A cached DataFrame, executor shuffle file or intermediate stored only in the cluster's HDFS cannot. Decide which intermediate is cheap to recompute and which needs a durable checkpoint before setting the idle-deletion timer.
 
 ## Operations and failure exercise
 

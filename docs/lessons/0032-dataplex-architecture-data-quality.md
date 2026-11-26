@@ -61,6 +61,8 @@ Suppose one duplicate exists among 10 million rows. A small sample can miss it. 
 
 Separate quality dimensions. Non-null checks measure completeness, allowed-value checks measure validity, unique-key checks measure uniqueness, and same-boundary source reconciliation measures consistency/completeness across systems. A row can pass every local rule yet represent a missing shipment because its upstream counterpart never arrived.
 
+A scan checks 99 valid delivered orders and finds no bad values. The producer manifest lists 100 distinct orders. The validity rule can pass at 100% while delivery completeness is only 99%. Compare the two sets of IDs at the same cutoff to find the missing order. No rule applied solely to the delivered rows can name it.
+
 ## Gate publication explicitly
 
 Schedule scans at an agreed source boundary and export/retain result evidence. A quality scan does not automatically stop Dataform, Airflow or a dashboard refresh. Have the orchestrator inspect required rule outcomes before switching the published result. Keep failed-row evidence in a restricted destination; it can contain sensitive values.

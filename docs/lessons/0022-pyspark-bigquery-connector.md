@@ -27,9 +27,7 @@ flowchart TD
 
 ## Predicate and projection pushdown
 
-When you apply `.filter()` or `.select()` in PySpark, the connector translates SQL expressions into BigQuery filter predicates:
-- Unused columns are skipped before reading from Capacitor storage.
-- Filtered rows are excluded at the BigQuery storage tier, avoiding network transfer to Spark workers.
+Projection requests selected columns. Predicate pushdown sends eligible row filters to BigQuery. Both can reduce the data sent to Spark. Check which expressions the connector accepted in the read plan.
 
 ```python
 from pyspark.sql import SparkSession
@@ -37,7 +35,7 @@ from pyspark.sql import SparkSession
 spark = SparkSession.builder.appName("spark-bigquery-optimized-read").getOrCreate()
 # Use the connector bundled with the selected runtime, or install a compatible pinned version.
 
-# Predicate pushdown happens automatically
+# Supply a source filter for this table read.
 df = spark.read.format("bigquery") \
     .option("table", "my-gcp-project.analytics_mart.fact_order_events") \
     .option("filter", "DATE(event_timestamp) >= '2026-08-01' AND order_status = 'COMPLETED'") \
@@ -79,6 +77,29 @@ projected_df.write \
 ```
 
 ---
+
+## Run the aggregation in local Spark SQL
+
+Start a local PySpark session with a compatible Python/JVM pair. Run this in the shell with its existing `spark` session. A temporary view gives the SQL query a name for the DataFrame within this session.
+
+```python
+orders = spark.createDataFrame(
+    [("2026-08-20", 1, 2500), ("2026-08-20", 1, 4200), ("2026-08-20", 2, 1000)],
+    "business_date STRING, merchant_id INT, cents LONG",
+)
+orders.createOrReplaceTempView("lab_orders")
+totals = spark.sql("""
+    SELECT business_date, merchant_id, COUNT(*) AS orders, SUM(cents) AS cents
+    FROM lab_orders
+    GROUP BY business_date, merchant_id
+    ORDER BY business_date, merchant_id
+""")
+assert [(r.merchant_id, r.orders, r.cents) for r in totals.collect()] == [
+    (1, 2, 6700), (2, 1, 1000)
+]
+```
+
+The two output rows fit on the driver in this exercise. For a warehouse-sized result, write distributed output. The next example expresses the same grouping with the DataFrame API and keeps the source's currency units.
 
 ## Complete ETL transformation pipeline
 
@@ -134,7 +155,9 @@ Predicate/projection pushdown reduces transferred data only for supported expres
 
 ## A connector exercise with expected results
 
-Create three orders for two merchants using the fixture from lesson 0014. Read selected columns, filter one recorded business date, aggregate integer cents and write to a sandbox staging table. Expect two merchant rows totaling 7,700 cents. Rerun append and observe four physical rows; then switch to bounded partition publication and prove a rerun preserves two business rows.
+Populate the source with three distinct orders dated August 20, 2026 UTC. Set Spark's session time zone to UTC. Give merchant m1 orders worth 25.00 and 42.00, and m2 one worth 10.00, using NUMERIC currency units for `order_amount`. Use merchant IDs 1 and 2 if your schema uses integers. Run the aggregation. Expect two rows. The first has two orders, gross 67.00 and average 33.50. The second has one order, gross 10.00 and average 10.00.
+
+Rerun the supplied overwrite against its dedicated staging table and expect the same two rows. For the append experiment, start with an empty second staging table and write the same summary to it twice in append mode. Expect four rows totaling 154.00. Validate uniqueness at the day-and-merchant grain before publishing.
 
 Ensure the identity can create read sessions and read source tables. Writes need target data permissions and, for indirect mode, appropriate staging-object and load-job permissions. Clean up staging files after success and failure; do not assume a failed Spark application removed every temporary object.
 

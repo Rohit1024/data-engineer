@@ -56,6 +56,11 @@ Queue delay does not always mean too few slots. Inspect concurrency settings, wo
 
 Use hypothetical local rates: analysis costs 5 units/TiB; capacity costs 0.05 units/slot-hour. A workload scanning 100 TiB costs 500 analysis units. A 100-slot baseline for 720 hours costs 3,600 units before autoscaling, so it is not cheaper merely because the table is large. At 1,000 TiB, analysis is 5,000 units, but capacity must still satisfy peak latency and isolation requirements. Substitute actual regional prices and measured scaling history.
 
+Using the hypothetical rates above, how many TiB per month would cost the same as the baseline reservation? What assumption could invalidate your answer?
+
+??? note "Check the units"
+    3,600 units per month divided by 5 units/TiB gives 720 TiB per month. This assumes the baseline completes the work within its deadline. If jobs queue past the deadline, price the capacity needed at peak load and repeat the comparison.
+
 ## Recall and workload exercise
 
 Create a schedule with a heavy nightly transformation and daytime BI. Compare one shared reservation with two isolated reservations. Describe when idle sharing is useful and when it risks unpredictable completion. Use a replayed representative workload, not a production traffic spike, to measure queue and completion percentiles.

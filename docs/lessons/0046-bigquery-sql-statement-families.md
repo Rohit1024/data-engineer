@@ -4,7 +4,7 @@ icon: lucide/file-code
 
 # BigQuery statement families: DDL, DML, DCL, load, export, and debugging
 
-Module 11 starts with the work each statement performs. A query reads rows. DDL changes objects, DML changes rows, and DCL changes access. A script can coordinate those operations, but putting statements in one file does not make them one transaction.
+Module 11 starts with the work each statement performs. A query reads rows. Data definition language (DDL) changes objects, data manipulation language (DML) changes rows, and data control language (DCL) changes access. A script can coordinate those operations, but putting statements in one file does not make them one transaction.
 
 Read [GoogleSQL and data modeling](0041-googlesql-data-modeling.md) first. Use the [lab conventions](../references/lab-conventions.md). The temporary-table exercise needs only a BigQuery query session. Permanent-object examples require a disposable project, a `script_lab` dataset, and the permissions for the operation. Replace `YOUR_PROJECT_ID` and `YOUR_BUCKET` before execution.
 
@@ -115,6 +115,8 @@ Expect `101 / 2 / 12` and `103 / 1 / 30`. Order 102 disappears. This fixture dem
 | `TRUNCATE TABLE` | `TRUNCATE TABLE target` | Removes all rows while retaining the table definition |
 
 A single successful DML statement commits its changes. If statement two fails after statement one commits, an ordinary script retains statement one's changes. [Lesson 0048](0048-bigquery-procedures-transactions-debugging.md) adds an explicit transaction where BigQuery supports it.
+
+Change the merge exercise on paper. Suppose order 102 was deleted and the current table has no row for it. Replay an older upsert by itself. It now qualifies for the unmatched insert branch. To reject it, the merge needs a retained version boundary for 102, even though users should see zero active rows. This ties the choice of DML statement to the table's history contract.
 
 ## DCL changes who can access a resource
 

@@ -72,6 +72,8 @@ Recreate infrastructure from reviewed configuration, restore required secrets/ke
 
 Replay immutable events by event identity. Apply entity updates using source versions and tombstones. Rebuild derived marts and corrected export versions. Switch consumers only after key/value/multiplicity checks at the same source boundary. Record source cutoff, replica lag, data loss actually observed and the time the service objective was restored.
 
+Time a recovery from the consumer's perspective. If detection takes 15 minutes, restore takes 55, reconciliation takes 35 and switching readers takes 20, sequential recovery takes 125 minutes. That misses the two-hour objective by five minutes even though the restore itself finished in under an hour. Separately compare the last recovered source position with the loss boundary to assess RPO.
+
 ## Drill and recall
 
 Use the bounded repair fixture in [0040](0040-bigquery-failed-job-recovery-backfill.md). Time detection, evidence preservation, staging, replay, verification and consumer resumption separately. Compare the measured total with your RTO. State the earliest unavailable source range for the RPO measurement.

@@ -189,6 +189,11 @@ The damaged day contains:
 
 There are six physical destination rows for the day, exactly the source row count. This is why `expected_count - actual_count` is not a reliable missing-row calculation.
 
+Before running the reconciliation queries, classify the October 25 rows by hand. Which event is duplicated, which has the wrong amount, which is unexpected and which expected events are missing?
+
+??? note "Check the incident against the source"
+    Set aside the second e2, circle the changed amount on e3, and mark the unexpected ID. No rows match e5 or e6. Both sides contain six physical rows, so a row-count alert would miss this incident. Keep October 24's `keep-me` row as an independent check of repair scope.
+
 ## 5. Reconcile the actual rows
 
 Freeze writers for the affected scope before using these results to plan a repair. Pausing an Airflow DAG prevents future scheduling but does not prove already-running tasks or external jobs have stopped. Verify those jobs separately.

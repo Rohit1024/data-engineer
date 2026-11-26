@@ -21,6 +21,8 @@ Bronze supports investigation and reprocessing. Store ingestion time separately 
 
 Silver enforces a grain: one row per immutable event is different from one latest row per order. Gold defines a business metric, such as paid revenue excluding cancellations. These layers can live in BigQuery or object storage; copying every dataset into three buckets is not a requirement.
 
+Write one sentence for what a row means in each output. Suppose order 101 has a paid event and a later cancellation. At event grain both records belong in Silver. At current-order grain there is one cancelled order. If Gold measures currently paid sales, both representations should contribute zero for order 101. Deduplicating by order ID before deciding which representation you need can erase the cancellation.
+
 ## Choose a layout and file format
 
 JSON is useful for original payloads but carries parsing cost and weak type inference. Avro carries a row-oriented schema. Parquet organizes columns and row groups for analytical projection and compression. Iceberg adds table-level metadata and commits over data files. See the [Parquet format](https://parquet.apache.org/docs/file-format/) and [external Hive partitions](https://docs.cloud.google.com/bigquery/docs/hive-partitioned-queries).
@@ -39,10 +41,12 @@ raw = spark.createDataFrame([
     ("e1", "o1", "2026-10-28T09:00:00Z", 2500, 1),
     ("e1", "o1", "2026-10-28T09:00:00Z", 2500, 1),
     ("e2", "o2", "2026-10-28T09:01:00Z", -100, 1),
+    ("e3", "o3", "2026-10-28T09:02:00Z", None, 1),
 ], "event_id string, order_id string, raw_time string, amount_cents long, version long")
 typed = raw.withColumn("event_ts", F.to_timestamp("raw_time"))
 valid = (F.col("event_id").isNotNull() & F.col("order_id").isNotNull()
-         & F.col("event_ts").isNotNull() & (F.col("amount_cents") >= 0))
+         & F.col("event_ts").isNotNull() & F.col("amount_cents").isNotNull()
+         & (F.col("amount_cents") >= 0))
 quarantine = typed.filter(~valid)
 accepted = typed.filter(valid).dropDuplicates()  # exact fixture duplicates only
 conflicts = accepted.groupBy("event_id").count().filter("count > 1")
@@ -51,11 +55,11 @@ if conflicts.take(1):
 silver = accepted.withColumn("event_date", F.to_date("event_ts"))
 silver.write.mode("overwrite").partitionBy("event_date").parquet("/tmp/silver-fixture")
 assert silver.count() == 1
-assert quarantine.count() == 1
+assert quarantine.count() == 2
 spark.stop()
 ```
 
-Expect one accepted event, one quarantined event and no second copy of e1. This is a bounded fixture overwrite. Replacing `/tmp/silver-fixture` with a production path without redesigning publication would be unsafe. `dropDuplicates` alone does not resolve conflicting payloads or deduplicate across independently appended batches.
+Account for all four input observations. Two copies of e1 produce one accepted event. The negative amount and the missing amount go to quarantine. In Spark SQL, comparing a missing amount with zero produces NULL. Both a filter and its negation discard NULL, so the explicit presence check keeps e3 from disappearing from both outputs. This is a bounded fixture overwrite. Replacing `/tmp/silver-fixture` with a production path without redesigning publication would be unsafe. `dropDuplicates` alone does not resolve conflicting payloads or deduplicate across independently appended batches.
 
 In a real batch, read an explicit schema, make null validation exhaustive, write to a fresh attempt prefix, validate counts and publish a manifest or table snapshot atomically through the appropriate protocol. Readers should not discover partially written output by listing a mutable prefix.
 

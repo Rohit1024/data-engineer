@@ -206,6 +206,8 @@ A timestamp snapshot captures changes visible when snapshot runs. If a customer 
 
 `dbt run` materializes models, `dbt test` checks data, and `dbt build` orders selected resources and their tests. A failing post-build test does not automatically undo an already-created table. Protect production publication through staging and an explicit gate.
 
+Draw a snapshot timeline for one customer. At 09:00 the snapshot sees Basic. The source changes to Plus at 09:10 and Enterprise at 09:40. At 10:00 the next snapshot sees Enterprise. The snapshot can record Basic and Enterprise. To answer "what did the customer have at 09:20?", you need retained change evidence for Plus.
+
 ## Recall exercise
 
 Run the seed and compile the macro model, then predict what a NULL amount returns. Create an empty incremental target and confirm the `COALESCE` permits loading. Finally explain why snapshots every hour cannot prove all source changes were preserved.

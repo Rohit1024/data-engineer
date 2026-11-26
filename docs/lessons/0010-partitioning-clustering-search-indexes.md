@@ -47,7 +47,7 @@ BigQuery supports three partitioning mechanisms:
 ## Clustering best practices
 
 - You can specify up to **4 columns** in `CLUSTER BY`.
-- **Column order matters**: Place high-cardinality columns used in equality filters first, followed by columns used in range filters.
+- **Column order matters**: Start with the columns readers most often filter on together. A rarely filtered high-cardinality column makes a poor leading choice.
 - BigQuery automatically re-clusters data in the background at no cost as new data is appended.
 
 ---
@@ -72,7 +72,7 @@ OPTIONS (
 );
 ```
 
-Setting `require_partition_filter = true` forces analysts and BI tools to include a `WHERE event_timestamp >= ...` filter, preventing multi-terabyte query scan accidents.
+With `require_partition_filter = true`, each query needs a predicate BigQuery can use for partition elimination.
 
 ---
 
@@ -95,7 +95,7 @@ WHERE SEARCH(log_message, '`NullPointerException`')
   AND DATE(event_timestamp) = '2026-08-20';
 ```
 
-BigQuery uses an inverted index to pinpoint matching Capacitor blocks, scanning fractions of the bytes required by `LIKE '%NullPointerException%'`.
+An eligible search can use an inverted index to locate candidate data. Token search and substring matching can return different rows. Verify the match semantics on sample log messages before comparing scan costs.
 
 ---
 
@@ -118,7 +118,7 @@ WHERE event_timestamp >= '2026-08-01' AND event_timestamp < '2026-08-02'
 job_config = bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
 query_job = client.query(query, job_config=job_config)
 
-print(f"Bytes to be scanned: {query_job.total_bytes_processed / (1024 * 1024):.2f} MB")
+print(f"Bytes to be scanned: {query_job.total_bytes_processed / (1024 * 1024):.2f} MiB")
 ```
 
 ---
@@ -143,7 +143,9 @@ Search indexes are separate structures with supported predicates, coverage, main
 
 ## Exercise and answers
 
-Compare one unfiltered query, one partition-filtered query and one query with both partition and leading clustering filters. Disable result caching; record processed bytes and result equality. Do not use a small `LIMIT` as the cost control. Then query by the second clustering column alone and explain why its benefit can differ.
+Use a disposable dataset with the same small fixture in three tables. Leave one table plain, partition the second by event day, and partition and cluster the third as in the DDL. Include several days and merchants. Run the *same* one-day, one-merchant query against all three with result caching disabled. Check row identities and amounts first, then compare actual processed bytes. Small fixtures can fit in too few blocks to show a clustering benefit.
+
+As a separate check, remove the date predicate on the table with `require_partition_filter`. Predict the outcome before running it. BigQuery rejects the query because it has no usable partition filter. A wide but eligible date range can still scan many partitions. [Querying partitioned tables](https://docs.cloud.google.com/bigquery/docs/querying-partitioned-tables)
 
 ??? note "What to look for"
     Partition elimination should narrow the eligible date range. Clustering benefit depends on the sort prefix and data distribution; it is not an additional fixed discount. For a small table, the maintenance and layout complexity may buy little.

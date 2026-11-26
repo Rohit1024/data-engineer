@@ -44,7 +44,7 @@ config {
 
 ## 2. Incremental tables with `when(incremental(), ...)`
 
-Incremental tables update existing target tables by querying only new or modified rows since the last execution run, avoiding full table scans.
+An incremental action keeps its target between runs. The SQL author chooses which source rows to read on the next run. Source filters and partition layout determine how much data BigQuery scans.
 
 Create `definitions/marts/fact_orders_incremental.sqlx`:
 
@@ -53,6 +53,7 @@ config {
   type: "incremental",
   schema: "analytics_mart",
   uniqueKey: ["order_id"],
+  dependencies: ["assert_order_versions"],
   bigquery: {
     partitionBy: "DATE(order_timestamp)",
     clusterBy: ["customer_id", "status"]
@@ -64,7 +65,7 @@ config {
 }
 
 WITH incoming AS (
-  SELECT order_id, customer_id, order_amount, status, order_timestamp,
+  SELECT order_id, customer_id, merchant_id, order_amount, status, order_timestamp,
          version, ingested_at
   FROM ${ref("orders_stream")}
   ${when(incremental(), `
@@ -110,14 +111,14 @@ config {
 }
 
 SELECT
-  merchant_id,
+  merchant_id, DATE(order_timestamp) AS order_date,
   SUM(order_amount) AS total_revenue
 FROM ${ref("fact_orders_incremental")}
-GROUP BY merchant_id
+GROUP BY merchant_id, order_date
 HAVING total_revenue < 0
 ```
 
-An assertion passes if the query returns **0 rows**. A returned row fails that assertion. Downstream actions must explicitly depend on the assertion to use it as a publication gate; a model reference alone does not imply a dependency on all its assertions.
+An assertion passes if the query returns **0 rows**. A returned row fails that assertion. A positive sale can offset a negative amount on the same day, so this checks the merchant total. To reject individual negative amounts, check the source rows before aggregation. Downstream actions must explicitly depend on the assertion to use it as a publication gate; a model reference alone does not imply a dependency on all its assertions.
 
 ---
 
@@ -169,6 +170,26 @@ The revised example requires source `version` and `ingested_at` columns. `versio
 Using `MAX(order_timestamp)` alone misses late-arriving orders and updates to old orders. `MAX(ingested_at)` with a three-day overlap improves arrival coverage and handles an empty target through `COALESCE`, but it is still a bounded recovery allowance. A longer outage or timestamp backdating requires a recorded cursor, explicit backfill or reconciliation. Version safety does not prove completeness.
 
 `uniqueKey` configures merge matching; it does not deduplicate an ambiguous source or enforce uniqueness as a database constraint. Source filtering and target partition pruning are separate. If you use `updatePartitionFilter`, verify it cannot exclude an existing matching key and cause another insert. Deletes need sequenced tombstones and explicit mutation logic, not an assumption that absent source rows vanish.
+
+Trace the three-day lookback with dates. Suppose the target's latest arrival is May 10. A correction with May 1 business time and May 9 arrival passes the May 7 cutoff. The same correction copied from an archive with a preserved May 2 arrival falls outside it. Both corrections can carry the right source version. Only a wider backfill or a separate replay cursor brings the second one into the merge.
+
+### Catch conflicts before ranking versions
+
+Create `definitions/assert_order_versions.sqlx` for this full-image source. Two exact business payloads at different arrival times are a valid replay. Two amounts or statuses for the same order version violate the contract. This exercise reads the retained source so it can compare a new arrival with an earlier copy.
+
+```sql
+config { type: "assertion" }
+
+SELECT order_id, version
+FROM ${ref("orders_stream")}
+GROUP BY order_id, version
+HAVING order_id IS NULL OR version IS NULL OR COUNTIF(ingested_at IS NULL) > 0
+   OR COUNT(DISTINCT TO_JSON_STRING(
+        STRUCT(customer_id, merchant_id, order_amount, status, order_timestamp)
+      )) > 1
+```
+
+The incremental action above declares this assertion as a dependency. Include dependencies when selecting actions for execution. Insert a second copy with the same version and a different amount. Expect one failing key/version and a blocked dependent merge. Running the check after `ROW_NUMBER()` would discard the evidence.
 
 ## Make quality a dependency
 

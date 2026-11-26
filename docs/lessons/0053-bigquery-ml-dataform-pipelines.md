@@ -125,6 +125,8 @@ The [candidate_quality assertion](../examples/dataform-bqml/definitions/candidat
 
 Reconcile counts and unique keys after scoring. In a production partitioned score table, define a key such as `model_version + feature_snapshot + entity_id` and use a supported replacement or merge strategy. An incremental append alone does not make repeated scoring idempotent.
 
+Read the quality assertion as a truth table. Exactly one metrics row with MAE 1.9 should allow scoring. One row at 2.1 should block it. Zero metrics rows must also block scoring. A test that merely selects rows where MAE exceeds 2.0 returns nothing for an empty input and would falsely pass. Compare each prediction with the row-count and value checks in the assertion.
+
 ## Compile and run the bounded lab
 
 ```bash

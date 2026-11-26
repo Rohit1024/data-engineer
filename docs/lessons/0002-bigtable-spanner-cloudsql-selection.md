@@ -41,6 +41,8 @@ A telemetry service instead needs `device_id + time range` reads and high write 
 
 Adding a hash prefix spreads that device's writes, but querying its complete time range now requires several range scans and a merge. Never add random salts without specifying how readers find all pieces. Column-family garbage collection controls versions and age; it does not replace the event-retention contract of your analytical system.
 
+Try two reads against the proposed keys. For "all readings for device 42 on Tuesday," a device-first key gives a bounded range. For "the latest reading from every device," that same design needs many ranges or a separately maintained latest-reading table. Write both queries down before choosing a key. The fastest write layout can make the daily read expensive.
+
 ## Run a local key-design exercise
 
 This Python example needs only the standard library:

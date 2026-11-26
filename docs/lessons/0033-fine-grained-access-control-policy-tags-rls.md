@@ -25,8 +25,8 @@ Create a disposable `security_lab.sales` table with region and amount fields. Re
 
 ```sql
 CREATE TABLE `YOUR_PROJECT_ID.security_lab.sales` AS
-SELECT 'EMEA' AS region, 2500 AS amount_cents UNION ALL
-SELECT 'APAC', 4200;
+SELECT 'EMEA' AS region, 2500 AS amount_cents, 'a@example.com' AS email UNION ALL
+SELECT 'APAC', 4200, 'b@example.com';
 
 CREATE ROW ACCESS POLICY emea_sales
 ON `YOUR_PROJECT_ID.security_lab.sales`
@@ -52,6 +52,8 @@ For the policy-tag path, create a taxonomy/tag in the table's supported location
 ```
 
 Use the table schema editor to add that policy tag while preserving all existing fields/options. Do not replace a table's complete schema with this single field accidentally. Configure the data policy through the [masking guide](https://docs.cloud.google.com/bigquery/docs/column-data-masking). BigQuery also supports documented direct data-policy paths; follow their specific syntax and availability. An invented `CREATE MASKING POLICY ... masking_expression` statement is not the BigQuery policy-tag workflow.
+
+Use the two-row fixture to isolate each decision. First query only `region, amount_cents` as the EMEA analyst. Expect one row worth 2500. Then include `email` using the same identity with a null mask and only masked access to that column. Expect the same row with a NULL email. A second region appearing points to row grants. A clear email on the correct row points to column grants.
 
 ## Understand what masking does to analytical meaning
 

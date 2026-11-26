@@ -19,7 +19,7 @@ flowchart TD
     F --> G
 ```
 
-DTS is useful when a supported connector's scheduling and ingestion behavior fit. A custom loader gives control over manifests, event identity and routing, but you own retries and completion monitoring. Neither path guarantees a fixed seconds-to-query latency.
+BigQuery Data Transfer Service (DTS) is useful when a supported connector's scheduling and ingestion behavior fit. A custom loader gives control over manifests, event identity and routing, but you own retries and completion monitoring. Neither path guarantees a fixed seconds-to-query latency.
 
 ## Use the connector's actual parameter names
 
@@ -35,6 +35,8 @@ bq --location=us-central1 mk --transfer_config \
 The Cloud Storage connector uses `file_format`; `file_data_type` is not the documented parameter. `APPEND` and `MIRROR` describe connector write behavior. They are distinct from API `WRITE_APPEND` and `WRITE_TRUNCATE` enums. Review the resulting schedule and run manually in the console. See [transfer setup](https://docs.cloud.google.com/bigquery/docs/cloud-storage-transfer).
 
 Append transfers track source file state according to connector behavior; they do not enforce unique business keys. Rewriting an object or running a backfill can revisit data. Mirror mode replaces destination contents with the selected source files; it does not merge rows by order ID. A runtime path template selects files; it does not prove the producer finished delivering every expected file. See [ingestion behavior](https://docs.cloud.google.com/bigquery/docs/cloud-storage-transfer-overview).
+
+Suppose the producer promises four daily shards. At noon the prefix contains three, and a load of those three succeeds. Its job status answers "did these files load?" To answer "is noon's batch complete?", compare the loaded identities with a producer manifest naming all four shards. A second directory listing cannot tell you how many the producer intended.
 
 ## Identify a custom load before submitting it
 

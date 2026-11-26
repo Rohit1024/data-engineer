@@ -4,7 +4,7 @@ icon: lucide/trending-down
 
 # BigQuery FinOps: Cost monitoring, storage optimization, and query tuning
 
-Managing data platform costs at scale requires applying FinOps practices to BigQuery compute, storage, and ingestion. Optimizing storage compression, setting byte safeguards, and diagnosing expensive query patterns cuts cloud spend without impacting query performance.
+A lower bill can mean a cheaper pipeline or a pipeline that delivered fewer valid rows. Use the storage and query examples to price the work, then compare cost per reconciled output.
 
 ---
 
@@ -82,14 +82,14 @@ query_job = client.query(query, job_config=job_config)
 
 ## Identifying top 10 most expensive queries
 
-Query `INFORMATION_SCHEMA.JOBS_BY_PROJECT` to find expensive queries across the organization:
+This query ranks one project's US-location jobs by billed bytes over the last seven days. Run it in the job location. For capacity workloads, compare slot usage and reservation billing separately.
 
 ```sql
 SELECT
   job_id,
   user_email,
   DATE(creation_time) AS query_date,
-  total_bytes_billed / (1024 * 1024 * 1024 * 1024) AS terabytes_billed,
+  total_bytes_billed / (1024 * 1024 * 1024 * 1024) AS tebibytes_billed,
   total_slot_ms / (1000 * 60) AS slot_minutes,
   query
 FROM `region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
@@ -125,8 +125,8 @@ flowchart TD
 
 ## Summary heuristics
 
-1. Switch large analytical datasets with high compression ratios to **Physical Storage Billing** to cut storage costs.
-2. Set `maximum_bytes_billed` on all automated BI dashboard service accounts to prevent single queries from scanning multi-terabyte datasets accidentally.
+1. At the example's active rates, 5,000 physical GB-months cost the same as 10,000 logical GB-months. Compare that threshold with all billable physical bytes, including retained history.
+2. Set `maximum_bytes_billed` on eligible query requests, as in the client example. A service account can submit different jobs with different limits.
 3. Monitor `INFORMATION_SCHEMA.JOBS_BY_PROJECT` weekly to identify un-clustered queries and train team members on partition pruning.
 
 ---

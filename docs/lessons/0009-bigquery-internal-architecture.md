@@ -43,6 +43,11 @@ FROM orders JOIN customers USING (customer_id);
 
 Expect two joined rows and 5000 cents, although the input order was worth 2500. [Lesson 0041](0041-googlesql-data-modeling.md) shows how grain and validity intervals prevent this.
 
+Before changing the query, predict both output columns if you replace `COUNT(*)` with `COUNT(DISTINCT order_id)` and keep the sum.
+
+??? note "Check the aggregate"
+    The count returns to one but revenue stays at 5000. The extra match entered at the join. Counting distinct orders in the final stage conceals that mistake. Compare rows entering and leaving the join before tuning it.
+
 ## Measure a real query
 
 Run the following in the job's actual location. This example uses `us-central1` and needs permission to inspect project jobs.

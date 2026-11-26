@@ -51,6 +51,8 @@ gcloud logging read \
 
 Current detailed BigQuery audit records use `BigQueryAuditMetadata` in `protoPayload.metadata`. Older `serviceData.jobCompletedEvent` examples and exported Logging table layouts are not interchangeable. Use [audit-log documentation](https://docs.cloud.google.com/bigquery/docs/reference/auditlogs) and inspect actual records before writing a log query. Access to data-access logs needs appropriate permissions.
 
+At 06:55 the target contains event IDs 1 through 90 and 100. The source confirms it emitted every ID through 100 before the cutoff. A dashboard using only the largest ID reports 100 on both sides, yet IDs 91 through 99 are missing. In a real incident, use the source's actual manifest or sequence contract before interpreting gaps this way.
+
 ## Set alerts that lead to a decision
 
 For Pub/Sub, combine oldest unacknowledged age with backlog and publish rate. For Dataflow, combine watermark/system lag with sink throughput and rejected rows. For BigQuery, inspect queue delay, errors, slot demand and the publication watermark. For Airflow, monitor scheduler/triggerer health and missed business intervals.

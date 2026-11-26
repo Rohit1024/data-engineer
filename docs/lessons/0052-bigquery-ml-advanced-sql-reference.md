@@ -92,6 +92,31 @@ This uses the same input cutoff as the ARIMA exercise. Compare forecasts only af
 
 Primary references: [ML.FORECAST](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-forecast), [ARIMA diagnostics](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-arima-evaluate), [anomaly detection](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-detect-anomalies), and [AI.FORECAST](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-forecast).
 
+Before comparing the two forecasts, predict the number of evaluation pairs. With three stores and thirty held-out dates, join on both store and forecast date and expect ninety unique pairs. Joining only on date can produce nine combinations per date, including comparisons against another store's actual sales. Check uniqueness and missing pairs before averaging forecast errors.
+
+Test the ARIMA forecast against the thirty held-out dates. The join starts from actual demand so a missing prediction stays visible in the coverage count. Once each store has thirty unique matched dates, interpret its mean absolute error (MAE) in units of demand.
+
+```sql
+WITH forecast AS (
+  SELECT store_id, DATE(forecast_timestamp) AS day, forecast_value
+  FROM ML.FORECAST(
+    MODEL `YOUR_PROJECT_ID.bqml_lab.demand_arima_v1`,
+    STRUCT(30 AS horizon)
+  )
+)
+SELECT actual.store_id,
+  COUNT(*) AS joined_rows,
+  COUNT(DISTINCT IF(f.forecast_value IS NOT NULL, actual.day, NULL)) AS matched_dates,
+  AVG(ABS(actual.units - f.forecast_value)) AS mae_units
+FROM `YOUR_PROJECT_ID.bqml_lab.daily_demand` AS actual
+LEFT JOIN forecast AS f USING (store_id, day)
+WHERE actual.day >= DATE_ADD(DATE '2026-01-01', INTERVAL 180 DAY)
+GROUP BY actual.store_id
+ORDER BY actual.store_id;
+```
+
+Expect three rows with both counts equal to 30. A missing forecast reduces the matched-date count and drops that error from the average. A duplicate forecast increases the joined row count. Resolve either condition before comparing errors.
+
 ## Cluster completed rows and inspect centroids
 
 ```sql

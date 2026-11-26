@@ -238,6 +238,8 @@ Run the script again. These rows should remain unchanged. The cancelled order st
 !!! note "Correctness boundary"
     Run one writer at a time in this lab. This implementation scans all retained raw data, which makes version conflicts visible but becomes costly at scale. A production incremental design needs an ingestion watermark, retained conflict checks, and a serialized publication policy. An absent order is not a deletion under this contract; support deletes with explicit sequenced tombstones.
 
+Pause at the warehouse boundary. Two customers and a 70.00 total are useful control totals for the next step. Would those two numbers catch 5.00 assigned to the wrong customer? No. Keep the per-customer keys and amounts from this fixed result as well, so you can compare the reloaded export row by row.
+
 ## 7. Export the validated result
 
 Exporting a summary makes it available outside the warehouse. An operational consumer still needs a delivery and acknowledgement protocol before this becomes a complete reverse-ETL integration.

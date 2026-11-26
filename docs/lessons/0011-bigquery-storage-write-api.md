@@ -29,6 +29,8 @@ flowchart TD
 
 Offsets count rows, not requests. Appending three rows at offset 0 means the next append starts at 3. `ALREADY_EXISTS` can indicate the earlier append occupied that offset; `OUT_OF_RANGE` can mean there is a gap. Correct interpretation depends on the persisted stream/payload mapping. Do not silently switch streams after a timeout. See [gRPC write semantics](https://docs.cloud.google.com/bigquery/docs/write-api-grpc) and [retry guidance](https://docs.cloud.google.com/bigquery/docs/write-api-best-practices).
 
+Two writers both send three rows at offset 0. Predict the result under two assignments. With separate application-created streams, each writer can occupy offsets 0 through 2. If they accidentally share one stream, only one batch can own those offsets. An existing-offset response is evidence of occupied positions. Recover the original payload mapping before acknowledging either producer.
+
 ## Run a complete default-stream example
 
 Create a disposable dataset in `us-central1`, then this table. The identity needs table write access and access to the BigQuery Storage API. Use ADC, not a credential file committed to the repository.
